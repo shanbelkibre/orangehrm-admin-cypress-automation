@@ -1,6 +1,7 @@
-# OrangeHRM Admin Cypress Tests
+# OrangeHRM Admin Cypress Automation
 
-Cypress test scaffold for OrangeHRM Admin workflows.
+Cypress regression testing project for OrangeHRM Admin workflows, organized
+around page objects, test data, and documented test artifacts.
 
 ## Setup
 
@@ -32,6 +33,8 @@ Place specs under `cypress/e2e/`, reusable page objects in `cypress/pages/`,
 and shared browser commands in `cypress/support/commands.js`. Blank Excel
 templates are provided under `test-data/`; matching Cypress fixture data can
 be kept in `cypress/fixtures/test-data/`.
+The included `.cy.js` files are skipped starter cases until their authorized
+test flows and data are configured.
 
 
 # **Project 2 – Complete Software Testing Roadmap**

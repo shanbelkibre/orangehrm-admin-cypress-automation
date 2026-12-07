@@ -1,5 +1,5 @@
 {
-  "name": "orangehrm-admin-testing",
+  "name": "orangehrm-admin-cypress-automation",
   "version": "1.0.0",
   "private": true,
   "description": "Cypress tests for the OrangeHRM Admin module",
