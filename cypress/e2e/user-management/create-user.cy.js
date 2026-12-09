@@ -1,5 +1,15 @@
 const UserPage = require('../../pages/UserPage');
 
+function buildBoundaryPassword(targetLength) {
+  const pools = ['QXKMVRZ', 'mvwkxpz', '7392846', '!@#$%^&'];
+  let result = '';
+  for (let i = 0; i < targetLength; i += 1) {
+    const pool = pools[i % pools.length];
+    result += pool[Math.floor(i / pools.length) % pool.length];
+  }
+  return result;
+}
+
 describe('User Management - Create User', () => {
   const userPage = new UserPage();
 
@@ -121,8 +131,61 @@ describe('User Management - Create User', () => {
   });
 
   // REQ-ADM-002
-  // TODO: Password minimum-length limit (MIN) is To be verified on the demo; no Excel rows in users.xlsx yet.
-  it.skip('TC-ADM-008: validates password minimum-length boundary', () => {});
+  it('TC-ADM-008: validates password minimum-length boundary', () => {
+    // verified on 2026-12-10 on OrangeHRM OS 5.9.1:
+    // min_password_length=8 shows "Should have at least 8 characters" at 7 chars;
+    // at 8 chars, default strong policy (Zxcvbn score >= 3) still rejects as "could be guessable";
+    // 9+ chars with upper, lower, digit, and symbol is accepted.
+    cy.eachExcelRow(
+      'users.xlsx',
+      'InvalidUsers',
+      (row) => {
+        const targetLength = Number(row.Notes.split(':').pop());
+        const boundaryPassword = buildBoundaryPassword(targetLength);
+        const testUser = { ...row, Password: boundaryPassword, ConfirmPassword: boundaryPassword };
+
+        userPage.visit();
+        userPage.clickAdd();
+        userPage.fillUserForm(testUser);
+        userPage.clickSave();
+        userPage.assertFieldError('Password', 'Should have at least 8 characters');
+        userPage.visit();
+        userPage.searchByUsername(row.Username);
+        userPage.assertNoRecordsFound();
+      },
+      { filter: (r) => r.TestCaseID === 'TC-ADM-008' }
+    );
+
+    cy.eachExcelRow(
+      'users.xlsx',
+      'ValidUsers',
+      (row) => {
+        const targetLength = Number(row.Notes.split(':').pop());
+        const boundaryPassword = buildBoundaryPassword(targetLength);
+        const testUser = { ...row, Password: boundaryPassword, ConfirmPassword: boundaryPassword };
+
+        userPage.visit();
+        if (targetLength === 8) {
+          userPage.clickAdd();
+          userPage.fillUserForm(testUser);
+          userPage.clickSave();
+          userPage.assertFieldError('Password', 'could be guessable');
+          userPage.visit();
+          userPage.searchByUsername(row.Username);
+          userPage.assertNoRecordsFound();
+        } else {
+          userPage.createUser(testUser);
+          userPage.searchByUsername(row.Username);
+          userPage.assertUserInResults(row.Username, {
+            role: row.Role,
+            status: row.Status,
+          });
+          userPage.deleteUserIfExists(row.Username);
+        }
+      },
+      { filter: (r) => r.TestCaseID === 'TC-ADM-008' }
+    );
+  });
 
   // REQ-ADM-002
   // TODO: Username length limits (MIN/MAX) are To be verified on the demo; no Excel rows in users.xlsx yet.
