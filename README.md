@@ -4,7 +4,7 @@ Cypress regression testing framework for the OrangeHRM Open Source Administrativ
 
 ## Prerequisites & Setup
 
-Belete Dereje Seifu
+Belete Dereje Seif
 1. **Node.js & npm:** Install Node.js (LTS recommended; tested with Cypress `13.17.0` and `xlsx@0.18.5`).
 2. **Install dependencies:**
    ```sh
