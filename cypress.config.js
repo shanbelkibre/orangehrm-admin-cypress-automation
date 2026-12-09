@@ -2,7 +2,8 @@ const { defineConfig } = require('cypress');
 const { readSheet, listSheets } = require('./cypress/support/excel-reader');
 
 module.exports = defineConfig({
-  projectId: "etidch",
+  projectId: "kb1aa3",
+  video: true,
   e2e: {
     baseUrl: 'https://opensource-demo.orangehrmlive.com',
     specPattern: 'cypress/e2e/**/*.cy.js',
