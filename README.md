@@ -57,12 +57,19 @@ orangehrm-admin-cypress-automation/
 │   └── support/                 # commands.js, e2e.js, data-driven.js, excel-reader.js
 ├── test-data/                   # External Excel workbooks read by Cypress Node tasks
 ├── scripts/                     # verify-data.js workbook validator
-├── documentation/               # Test-Plan.docx, Test-Cases.xlsx, RTM.xlsx, Defect-Report.xlsx, SetupDocker.md
+├── documentation/               # Test-Plan.docx, Test-Cases.xlsx, RTM.xlsx, Defect-Report.xlsx, SetupDocker.md, Cypress-Cloud-Execution.md
+├── evidence/
+│   └── cypress-cloud/           # Phase 7 Cypress Cloud execution summary & screenshots
 ├── reports/
 ├── cypress.config.js
 ├── cypress.env.example.json
 └── package.json
 ```
+
+## Cypress Cloud Execution (Phase 7)
+
+- **Setup & Recording Guide:** [documentation/Cypress-Cloud-Execution.md](documentation/Cypress-Cloud-Execution.md)
+- **Execution Summary & Screenshots:** [evidence/cypress-cloud/README.md](evidence/cypress-cloud/README.md) (Run `#1` on `kb1aa3`: 68 total — 65 passed, 0 failed, 3 pending, duration `27:56`)
 
 ## How to Add Test Data Rows
 
