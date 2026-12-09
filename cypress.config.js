@@ -1,10 +1,23 @@
-const { defineConfig } = require("cypress");
+const { defineConfig } = require('cypress');
+const { readSheet, listSheets } = require('./cypress/support/excel-reader');
 
 module.exports = defineConfig({
+  projectId: "etidch",
   e2e: {
-    baseUrl: 'http://localhost:8080' || "https://opensource-demo.orangehrmlive.com",
-    specPattern: "cypress/e2e/**/*.cy.js",
-    supportFile: "cypress/support/e2e.js",
-    downloadsFolder: "cypress/downloads",
+    baseUrl: 'https://opensource-demo.orangehrmlive.com',
+    specPattern: 'cypress/e2e/**/*.cy.js',
+    supportFile: 'cypress/support/e2e.js',
+    downloadsFolder: 'cypress/downloads',
+    setupNodeEvents(on, config) {
+      on('task', {
+        readExcel(args) {
+          return readSheet(args, config.env);
+        },
+        listExcelSheets({ file }) {
+          return listSheets(file);
+        },
+      });
+      return config;
+    },
   },
 });
