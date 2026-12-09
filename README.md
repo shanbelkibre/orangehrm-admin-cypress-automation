@@ -1,40 +1,85 @@
 # OrangeHRM Admin Cypress Automation
 
-Cypress regression testing project for OrangeHRM Admin workflows, organized
-around page objects, test data, and documented test artifacts.
+Cypress regression testing framework for the OrangeHRM Open Source Administrative Module (`OrangeHRM OS 5.9.1`), built with the Page Object Model (POM) and external Excel test data read via SheetJS (`xlsx@0.18.5`) and Cypress Node tasks.
 
-## Setup
+## Prerequisites & Setup
 
-```sh
-npm install
+1. **Node.js & npm:** Install Node.js (LTS recommended; tested with Cypress `13.17.0` and `xlsx@0.18.5`).
+2. **Install dependencies:**
+   ```sh
+   npm install
+   ```
+3. **Configure local environment credentials (`cypress.env.json`):**
+   Copy `cypress.env.example.json` to `cypress.env.json` (git-ignored) and fill in your values:
+   ```json
+   {
+     "ADMIN_USERNAME": "Admin",
+     "ADMIN_PASSWORD": "<admin-password>",
+     "ESS_USERNAME": "<ess-username>",
+     "ESS_PASSWORD": "<ess-password>",
+     "VALID_TEST_PASSWORD": "<test-account-password>",
+     "EXISTING_EMPLOYEE": "<existing-employee-name>"
+   }
+   ```
+   Never commit `cypress.env.json` or write real passwords into specs, workbooks, or documentation.
+4. **Target URL:** Defaults to `https://opensource-demo.orangehrmlive.com` in `cypress.config.js`. Override when running against a local Docker instance (`documentation/SetupDocker.md`):
+   - Linux/macOS/WSL: `CYPRESS_BASE_URL=http://localhost:8080 npm run cy:run`
+   - Windows PowerShell:
+     ```powershell
+     $env:CYPRESS_BASE_URL = "http://localhost:8080"
+     npm run cy:run
+     ```
+   > **Note (IDE terminals on Windows):** If `ELECTRON_RUN_AS_NODE=1` is set in your shell environment, clear it before running Cypress (`Remove-Item Env:ELECTRON_RUN_AS_NODE -ErrorAction SilentlyContinue`).
+
+## Commands
+
+| Command | Description |
+|---|---|
+| `npm run data:verify` | Validates all Excel workbooks in `test-data/` using SheetJS (no Cypress required). |
+| `npm run data:verify:cases` | Validates workbooks and cross-checks `TestCaseID` values against `documentation/Test-Cases.xlsx`. |
+| `npm run cy:run:pipeline` | Runs the Excel-to-Cypress `cy.task()` pipeline check (`cypress/e2e/data-driven/excel-pipeline.cy.js`). |
+| `npm run cy:run` | Runs the full Cypress suite headlessly. |
+| `npm run cy:open` | Opens the interactive Cypress Test Runner. |
+| `npx cypress run --spec <path>` | Runs a single spec, e.g. `npx cypress run --spec cypress/e2e/job-management/job-titles.cy.js`. |
+
+## Project Structure
+
+```text
+orangehrm-admin-cypress-automation/
+├── cypress/
+│   ├── e2e/
+│   │   ├── access-control/      # TC-ADM-051..055 (Admin vs ESS & unauthenticated checks)
+│   │   ├── auth/                # Login spec
+│   │   ├── data-driven/         # Excel -> SheetJS -> cy.task() pipeline spec
+│   │   ├── job-management/      # Job Titles, Pay Grades, Employment Status, Job Categories, Work Shifts
+│   │   └── user-management/     # Create, Search, Edit, Delete user specs
+│   ├── pages/                   # Page Objects (selectors & UI interactions live here only)
+│   └── support/                 # commands.js, e2e.js, data-driven.js, excel-reader.js
+├── test-data/                   # External Excel workbooks read by Cypress Node tasks
+├── scripts/                     # verify-data.js workbook validator
+├── documentation/               # Test-Plan.docx, Test-Cases.xlsx, RTM.xlsx, Defect-Report.xlsx, SetupDocker.md, Cypress-Cloud-Execution.md
+├── evidence/
+│   └── cypress-cloud/           # Phase 7 Cypress Cloud execution summary & screenshots
+├── reports/
+├── cypress.config.js
+├── cypress.env.example.json
+└── package.json
 ```
 
-By default, tests target the OrangeHRM demo site. Override the URL when needed:
+## Cypress Cloud Execution (Phase 7)
 
-```sh
-CYPRESS_BASE_URL=https://your-orangehrm-instance.example npm run cy:run
-```
+- **Setup & Recording Guide:** [documentation/Cypress-Cloud-Execution.md](documentation/Cypress-Cloud-Execution.md)
+- **Execution Summary & Screenshots:** [evidence/cypress-cloud/README.md](evidence/cypress-cloud/README.md) (Run `#1` on `kb1aa3`: 68 total — 65 passed, 0 failed, 3 pending, duration `27:56`)
 
-On Windows PowerShell, set the URL for the current session with:
+## How to Add Test Data Rows
 
-```powershell
-$env:CYPRESS_BASE_URL = "https://your-orangehrm-instance.example"
-npm run cy:run
-```
+1. Open the relevant workbook in `test-data/` (`users.xlsx`, `job-titles.xlsx`, `pay-grades.xlsx`, `employment-status.xlsx`, `job-categories.xlsx`, or `work-shifts.xlsx`).
+2. **Do not rename or delete header names in Row 1.** Add new rows below existing data and keep every cell formatted as **Text**.
+3. Supply a valid `TestCaseID` (matching `documentation/Test-Cases.xlsx`), `ExpectedResult`, and `Notes`.
+4. Use `<timestamp>` for unique run-time values (resolved per row as `yyyyMMddHHmmss` + Excel row number) and `{{ENV_VAR}}` placeholders for values stored in `cypress.env.json`.
+5. Run `npm run data:verify:cases` to verify the updated workbook before running Cypress.
 
-## Run Cypress
-
-```sh
-npm run cy:open
-npm run cy:run
-```
-
-Place specs under `cypress/e2e/`, reusable page objects in `cypress/pages/`,
-and shared browser commands in `cypress/support/commands.js`. Blank Excel
-templates are provided under `test-data/`; matching Cypress fixture data can
-be kept in `cypress/fixtures/test-data/`.
-The included `.cy.js` files are skipped starter cases until their authorized
-test flows and data are configured.
+---
 
 
 # **Project 2 – Complete Software Testing Roadmap**

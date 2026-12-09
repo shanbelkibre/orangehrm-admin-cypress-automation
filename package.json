@@ -5,7 +5,13 @@
   "description": "Cypress tests for the OrangeHRM Admin module",
   "scripts": {
     "cy:open": "cypress open",
-    "cy:run": "cypress run"
+    "cy:run": "cypress run",
+    "data:verify": "node scripts/verify-data.js",
+    "data:verify:cases": "node scripts/verify-data.js --cases documentation/Test-Cases.xlsx",
+    "cy:run:pipeline": "cypress run --spec cypress/e2e/data-driven/excel-pipeline.cy.js"
+  },
+  "dependencies": {
+    "xlsx": "0.18.5"
   },
   "devDependencies": {
     "cypress": "^13.17.0"
