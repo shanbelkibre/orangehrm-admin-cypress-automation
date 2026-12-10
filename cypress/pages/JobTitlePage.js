@@ -89,9 +89,15 @@ class JobTitlePage {
 
   assertNotListed(title) {
     cy.get('.oxd-table', { timeout: 15000 }).should('be.visible');
-    cy.get('.oxd-table-card', { timeout: 15000 }).should(($cards) => {
-      const titles = [...$cards].map((c) => c.querySelectorAll('.oxd-table-cell')[1]?.innerText.trim());
-      expect(titles).not.to.include(title);
+    cy.get('body').then(($body) => {
+      if ($body.find('.oxd-table-card').length > 0) {
+        cy.get('.oxd-table-card', { timeout: 15000 }).should(($cards) => {
+          const titles = [...$cards].map((c) => c.querySelectorAll('.oxd-table-cell')[1]?.innerText.trim());
+          expect(titles).not.to.include(title);
+        });
+      } else {
+        cy.get('.oxd-table').should('not.contain.text', title);
+      }
     });
   }
 
