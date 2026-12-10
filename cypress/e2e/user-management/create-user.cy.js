@@ -10,6 +10,14 @@ function buildBoundaryPassword(targetLength) {
   return result;
 }
 
+function buildBoundaryUsername(rawUsername, targetLength) {
+  if (rawUsername.length === targetLength) return rawUsername;
+  if (targetLength < rawUsername.length) {
+    return `u${rawUsername.slice(-(targetLength - 1))}`;
+  }
+  return rawUsername.padEnd(targetLength, 'x').slice(0, targetLength);
+}
+
 describe('User Management - Create User', () => {
   const userPage = new UserPage();
 
@@ -188,7 +196,60 @@ describe('User Management - Create User', () => {
   });
 
   // REQ-ADM-002
-  // TODO: Username length limits (MIN/MAX) are To be verified on the demo; no Excel rows in users.xlsx yet.
-  it.skip('TC-ADM-009: validates username length boundaries', () => {});
+  it('TC-ADM-009: validates username length boundaries', () => {
+    // verified on 2026-12-10 on OrangeHRM OS 5.9.1:
+    // Username enforces MIN=5 ("Should be at least 5 characters") and MAX=40 ("Should not exceed 40 characters").
+    cy.eachExcelRow(
+      'users.xlsx',
+      'InvalidUsers',
+      (row) => {
+        const targetLength = Number(row.Notes.split(':').pop());
+        const expectedError = targetLength < 5
+          ? 'Should be at least 5 characters'
+          : 'Should not exceed 40 characters';
+
+        if (targetLength > 40) {
+          // verified on 2026-12-10: OrangeHRM SaveSystemUser.vue sends /api/v2/admin/validation/user-name
+          // with >40 chars and does not catch the resulting HTTP 422 unhandled promise rejection
+          cy.on('uncaught:exception', (err) => {
+            if (/\[object Object\]|422|userName/i.test(err.message)) {
+              return false;
+            }
+            return undefined;
+          });
+        }
+
+        userPage.visit();
+        userPage.clickAdd();
+        userPage.fillUserForm(row);
+        userPage.clickSave();
+        userPage.assertFieldError('Username', expectedError);
+        userPage.visit();
+        userPage.searchByUsername(row.Username);
+        userPage.assertNoRecordsFound();
+      },
+      { filter: (r) => r.TestCaseID === 'TC-ADM-009' }
+    );
+
+    cy.eachExcelRow(
+      'users.xlsx',
+      'ValidUsers',
+      (row) => {
+        const targetLength = Number(row.Notes.split(':').pop());
+        const boundaryUsername = buildBoundaryUsername(row.Username, targetLength);
+        const testUser = { ...row, Username: boundaryUsername };
+
+        userPage.deleteUserIfExists(boundaryUsername);
+        userPage.createUser(testUser);
+        userPage.searchByUsername(boundaryUsername);
+        userPage.assertUserInResults(boundaryUsername, {
+          role: row.Role,
+          status: row.Status,
+        });
+        userPage.deleteUserIfExists(boundaryUsername);
+      },
+      { filter: (r) => r.TestCaseID === 'TC-ADM-009' }
+    );
+  });
 });
 
