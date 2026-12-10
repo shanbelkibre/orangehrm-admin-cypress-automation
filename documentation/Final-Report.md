@@ -90,3 +90,81 @@ Because OrangeHRM does not ship a formal SRS for this coursework, testable funct
 | `NFR-04` | Access Control | Restricted Admin menus and direct URLs are blocked for `ESS` and unauthenticated users. |
 | `NFR-05` | Test Isolation | Specs avoid fixed `cy.wait(ms)` delays, create unique timestamped data, and delete only records they created. |
 | `NFR-06` | Execution Efficiency | Full regression runs and smoke checks complete cleanly and report durations in Cypress Cloud. |
+
+---
+
+## Chapter 3: Testing Methodology
+
+### 3.1 Testing Strategy
+The team applied a two-stage strategy combining **manual exploratory testing** and **automated Cypress regression testing**:
+
+1. **Exploratory & Manual Verification:** Every Admin form, validation rule, toast message, and role restriction was first observed directly on the live OrangeHRM UI (`5.9.1`). Rules initially marked *"To be verified"* were never guessed—expected assertions were written only after observing real behavior.
+2. **Automated Regression & Smoke Suite:** Repeatable positive, negative, boundary, and access-control workflows were automated in Cypress using the Page Object Model (POM) and external Excel datasets, alongside a `@smoke` end-to-end lifecycle test (`TC-ADM-017`).
+
+### 3.2 Testing Techniques Applied
+All five formal testing techniques specified in `Test-Plan.docx` (Section 8) were applied directly in `documentation/Test-Cases.xlsx` and `test-data/*.xlsx`:
+
+| Technique | Application in Project | Example Test Cases |
+| --- | --- | --- |
+| **Equivalence Partitioning (EP)** | Partitioned inputs into valid classes (`ESS` / `Admin` roles, valid names/times) and invalid classes (empty required fields, non-numeric or negative salaries). | `TC-ADM-001`, `TC-ADM-002`, `TC-ADM-019`, `TC-ADM-031` |
+| **Boundary Value Analysis (BVA)** | Tested exact field limits and `limit ± 1` values: password length (`7`, `8`, `9`), username length (`4`, `5`, `40`, `41`), job title length (`100`, `101`), salary boundaries (`Max == Min`, `Min - 1`, `Min + 1`), and shift times (`equal`, `1 minute`). | `TC-ADM-008`, `TC-ADM-009`, `TC-ADM-022`, `TC-ADM-028`–`030`, `TC-ADM-046`–`047` |
+| **Decision Table Testing** | Tested multi-field input combinations on user creation (e.g., valid fields + mismatched password) and combined User Role + Status + Username search filters. | `TC-ADM-003`, `TC-ADM-004`, `TC-ADM-007`, `TC-ADM-012` |
+| **State Transition Testing** | Verified account status transitions (`Enabled` → `Disabled` → login blocked → `Enabled`) and CRUD persistence across browser reloads. | `TC-ADM-013`–`015`, `TC-ADM-017`, `TC-ADM-021`, `TC-ADM-026`, `TC-ADM-036`, `TC-ADM-041`, `TC-ADM-048` |
+| **Risk-Based Testing** | Prioritized high-risk security and integrity areas (Admin vs. ESS access restrictions, duplicate rejection, salary range enforcement) first. | `TC-ADM-005`, `TC-ADM-028`–`029`, `TC-ADM-051`–`055` |
+
+### 3.3 Test Environment
+
+| Component | Details |
+| --- | --- |
+| **Public Demo Target** | `https://opensource-demo.orangehrmlive.com` (used for Phase 7 Cypress Cloud Run `#1`) |
+| **Local Docker Target** | `docker-compose.yml` running `orangehrm/orangehrm:latest` (`OrangeHRM OS 5.9.1`) + `mysql:8.0` on isolated local port (`8080` default / `8081` local override) |
+| **Automation Framework** | Cypress `13.17.0` (JavaScript, Electron `118` headless browser) |
+| **Excel Integration** | SheetJS (`xlsx@0.18.5`) invoked via Cypress Node tasks (`readExcel`, `listExcelSheets`) |
+| **Runtime & OS** | Windows 11 / Windows 10 (`Node.js v24.13.0` on Cloud Run `#1`; `Node.js v26.10.0` on local Docker verification) |
+| **Reporting & SCM** | Cypress Cloud (`projectId: kb1aa3`) and Git/GitHub (`main`, `Development`, feature branches) |
+
+---
+
+## Chapter 4: Test Design, Data, and Traceability
+
+### 4.1 Test Case Design (`documentation/Test-Cases.xlsx`)
+A total of **55 test cases** (`TC-ADM-001` to `TC-ADM-055`) were designed across all 7 in-scope areas—exceeding the assignment minimum of 45 designed cases:
+
+- **Planned Automated:** `47` cases (including `TC-ADM-008`, `TC-ADM-009`, and `TC-ADM-022`, which were completed on `feature/Belet-Dereje`).
+- **Planned Manual:** `8` exploratory/edge cases (`TC-ADM-006`, `TC-ADM-015`, `TC-ADM-023`, `TC-ADM-032`, `TC-ADM-037`, `TC-ADM-042`, `TC-ADM-050`, `TC-ADM-054`).
+
+### 4.2 External Excel Test Data (`test-data/*.xlsx`)
+Six separate Excel workbooks supply external inputs without hard-coding business data in specs. Every workbook is validated before execution by `npm run data:verify:cases` (`scripts/verify-data.js`):
+
+| Workbook | Worksheets | Verified Rows | Key Scenarios Covered |
+| --- | --- | ---: | --- |
+| `test-data/users.xlsx` | `ValidUsers`, `InvalidUsers`, `DuplicateUsers`, `SearchData` | 17 | ESS/Admin creation, empty/mismatch validation, password (`7`/`8`/`9`) & username (`4`/`5`/`40`/`41`) boundaries, duplicates, search filters |
+| `test-data/job-titles.xlsx` | `ValidTitles`, `InvalidTitles` | 8 | Valid create/edit, empty & duplicate checks, max-length boundary (`100`/`101`), manual case-variant/space rows |
+| `test-data/pay-grades.xlsx` | `ValidGrades`, `SalaryBoundaries`, `InvalidSalaries` | 11 | Grade create/edit, currency assignment, `Max == Min`, `Min - 1`, `Min + 1`, non-numeric/negative salaries |
+| `test-data/employment-status.xlsx` | `Statuses` | 5 | Valid create/edit, empty name, exact duplicate, manual case-variant row |
+| `test-data/job-categories.xlsx` | `Categories` | 5 | Valid create/edit, empty name, exact duplicate, manual special-char row |
+| `test-data/work-shifts.xlsx` | `ValidShifts`, `InvalidShifts` | 8 | Valid/1-minute shifts, edit, employee assignment, empty name, `to <= from`, manual duplicate row |
+| **Total** | **13 worksheets** | **54** | **45 distinct `TC-ADM-*` IDs referenced (`All workbooks passed`)** |
+
+All workbook cells are formatted as Text so values such as `09:00` and `-500` are preserved verbatim. `<timestamp>` placeholders resolve uniquely per row (`yyyyMMddHHmmss` + Excel row number), and `{{NAME}}` tokens resolve from git-ignored `cypress.env.json`.
+
+### 4.3 Requirement Traceability Matrix (`documentation/RTM.xlsx`)
+Every derived functional requirement (`FR-01`–`FR-14`) maps directly to its test cases and automation spec(s), giving **100% requirement coverage** (`14/14`):
+
+| Req ID | Area | Linked Test Cases | Automated / Manual Split | Primary Spec File(s) |
+| --- | --- | --- | --- | --- |
+| `FR-01` | User Management | `TC-ADM-001`, `002` | 2 Automated | `user-management/create-user.cy.js` |
+| `FR-02` | User Management | `TC-ADM-003`, `004`, `007`, `008`, `009` | 5 Automated | `user-management/create-user.cy.js` |
+| `FR-03` | User Management | `TC-ADM-005`, `006` | 1 Automated, 1 Manual | `user-management/create-user.cy.js` |
+| `FR-04` | User Management | `TC-ADM-010`, `011`, `012` | 3 Automated | `user-management/search-user.cy.js` |
+| `FR-05` | User Management | `TC-ADM-013`, `014`, `015` | 2 Automated, 1 Manual | `user-management/edit-user.cy.js` |
+| `FR-06` | User Management | `TC-ADM-016`, `017` | 2 Automated | `user-management/delete-user.cy.js` |
+| `FR-07` | Job Titles | `TC-ADM-018`–`023` | 5 Automated, 1 Manual | `job-management/job-titles.cy.js` |
+| `FR-08` | Pay Grades | `TC-ADM-024`, `025`, `026` | 3 Automated | `job-management/pay-grades.cy.js` |
+| `FR-09` | Pay Grades | `TC-ADM-027`–`032` | 5 Automated, 1 Manual | `job-management/pay-grades.cy.js` |
+| `FR-10` | Employment Status | `TC-ADM-033`–`037` | 4 Automated, 1 Manual | `job-management/employment-status.cy.js` |
+| `FR-11` | Job Categories | `TC-ADM-038`–`042` | 4 Automated, 1 Manual | `job-management/job-categories.cy.js` |
+| `FR-12` | Work Shifts | `TC-ADM-043`–`048`, `050` | 6 Automated, 1 Manual | `job-management/work-shifts.cy.js` |
+| `FR-13` | Work Shifts | `TC-ADM-049` | 1 Automated | `job-management/work-shifts.cy.js` |
+| `FR-14` | Access Control | `TC-ADM-051`–`055` | 4 Automated, 1 Manual | `access-control/access-control.cy.js` |
+| **Total** | **14 Requirements** | **55 Test Cases** | **47 Automated, 8 Manual** | **12 Spec Files (incl. auth & pipeline)** |
