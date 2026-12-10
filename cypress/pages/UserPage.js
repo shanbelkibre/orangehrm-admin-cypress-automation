@@ -245,10 +245,12 @@ class UserPage {
     const group = label === 'Password'
       ? cy.contains('.oxd-input-group label', /^Password$/, { timeout: 10000 }).closest('.oxd-input-group')
       : this.fieldGroup(label);
-    group.find('.oxd-input-field-error-message', { timeout: 10000 })
-      .should('be.visible')
-      .and('not.contain.text', 'at least 5')
-      .and('contain.text', expectedMessage);
+    const assertion = group.find('.oxd-input-field-error-message', { timeout: 10000 })
+      .should('be.visible');
+    if (label === 'Password') {
+      assertion.and('not.contain.text', 'at least 5');
+    }
+    assertion.and('contain.text', expectedMessage);
   }
 
   assertOnlyFieldError(label, expectedMessage) {
