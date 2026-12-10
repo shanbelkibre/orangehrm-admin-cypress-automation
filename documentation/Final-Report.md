@@ -191,3 +191,45 @@ The automation framework separates **test data**, **Node-side Excel parsing**, *
 - **Environment Target Switching:** `baseUrl` defaults to `https://opensource-demo.orangehrmlive.com` and can be overridden per run via `CYPRESS_BASE_URL` (e.g., `http://localhost:8081` for the local Docker container) without modifying tracked configuration files.
 - **Synchronization Strategy:** Fixed `cy.wait(ms)` sleeps are avoided in favor of Cypress retry-ability and network `cy.intercept()` aliases (`@createUser`, `@updateUser`, `@deleteUser`, `@searchUsers`, `@empSearch`).
 - **Credential & Data Isolation:** Sensitive logins (`ADMIN_USERNAME`, `ADMIN_PASSWORD`, `ESS_USERNAME`, `ESS_PASSWORD`, `VALID_TEST_PASSWORD`, `EXISTING_EMPLOYEE`) are stored exclusively in git-ignored `cypress.env.json` (templated by `cypress.env.example.json`). Tests generate unique `<timestamp>` records and clean up only records they created.
+
+---
+
+## Chapter 6: Execution Results, Metrics, and Defect Analysis
+
+### 6.1 Cypress Cloud Recorded Execution (Run #1 — `2026-12-09`)
+The baseline suite was recorded to Cypress Cloud under project `kb1aa3` targeting `https://opensource-demo.orangehrmlive.com` (`evidence/cypress-cloud/README.md`):
+
+- **Specs Executed:** `12`
+- **Total Spec Cases (`it` blocks):** `68` (`65` passed, `0` failed, `3` pending, `0` skipped)
+- **Cloud Duration:** `27:56` (`14:03` local pre-cloud run)
+- **Pending Tests in Run #1:** `TC-ADM-008`, `TC-ADM-009`, `TC-ADM-022` (boundary tests pending demo verification at that time)
+
+### 6.2 Local Docker Verification & Boundary Completion (`2026-12-10`)
+On branch `feature/Belet-Dereje` against the local Docker `OrangeHRM OS 5.9.1` instance (`http://localhost:8081`):
+
+- **Workbook Validation (`npm run data:verify:cases`):** `54` data rows across `6` workbooks (`13` worksheets), `45` distinct `TC-ADM-*` IDs — `All workbooks passed`.
+- **`auth/login.cy.js`:** `2 passing (8s)`, `0` failing.
+- **`user-management/create-user.cy.js`:** Implemented `TC-ADM-008` (passed in `39218ms` in headless run) and `TC-ADM-009` (`4`, `5`, `40`, `41` char boundaries verified via headless run and confirmed in `ohrm_user` MySQL records `len=5` and `len=40` with `deleted=1`).
+- **`job-management/job-titles.cy.js`:** Implemented `TC-ADM-022` (`100` / `101` char boundaries); verified in Cypress Electron UI (`5` passing, `0` failing, `00:55`).
+
+### 6.3 Testing Metrics
+
+| Metric | Value | Notes |
+| --- | --- | --- |
+| **Designed Test Cases** | `55` | `TC-ADM-001`–`TC-ADM-055` (`documentation/Test-Cases.xlsx`; target ≥ 45) |
+| **Automated Coverage (Code)** | `47 / 55` (`85.45%`) | All 47 `Planned – Automated` cases implemented after adding `TC-ADM-008`, `009`, `022` (target ≥ 35) |
+| **Manual / Exploratory Cases** | `8 / 55` (`14.55%`) | `TC-ADM-006`, `015`, `023`, `032`, `037`, `042`, `050`, `054` (remain `Not Run` in `Test-Cases.xlsx`) |
+| **Requirement Coverage** | `14 / 14` (`100%`) | Every `FR-01`–`FR-14` maps to ≥ 1 test case in `RTM.xlsx` |
+| **Cloud Run #1 Pass Rate** | `65 / 65` executed (`100%`) | `3` pending (`TC-ADM-008`, `009`, `022`), `0` failed; executed prior to `feature/Belet-Dereje` boundary commits |
+
+### 6.4 Observed Application & Framework Findings
+During live boundary testing on `OrangeHRM OS 5.9.1` (`2026-12-10`), the following genuine issues were observed (note: `documentation/Defect-Report.xlsx` currently remains empty pending team triage):
+
+1. **Password Minimum-Length vs. Strength Policy Contradiction (`TC-ADM-008`):**
+   - **Observed Behavior:** `hs_hr_config` sets `auth.password_policy.min_password_length = 8` and `default_required_password_strength = strong` (requiring Zxcvbn `score >= 3`). However, `ZxcvbnPhp\TimeEstimator::guessesToScore()` requires `guesses >= 100,000,005` (`1e8 + 5`) for `score = 3`, while 8-character brute-force combinations cap at `100,000,001` (`score = 2`).
+   - **Impact:** Every 8-character password (even with uppercase, lowercase, digits, and symbols) is rejected with `"Your password meets the minimum requirements, but it could be guessable"`. The effective minimum accepted length is `9`, contradicting the documented `8`-character minimum.
+2. **Unhandled HTTP 422 Promise Rejection on Oversized Username (`TC-ADM-009`):**
+   - **Observed Behavior:** In `SaveSystemUser.vue`, entering `41` characters (`MAX+1`) displays `"Should not exceed 40 characters"` on the form, but the debounced `validateUserName` check still sends `GET /api/v2/admin/validation/user-name?userName=...` without catching the server's `HTTP 422 (Invalid Parameter: userName)` response, triggering an uncaught promise rejection in the browser.
+   - **Mitigation in Automation:** Scoped `cy.on('uncaught:exception', ...)` inside `TC-ADM-009` (`targetLength > 40`) while keeping strict error detection enabled for all other tests.
+3. **Framework Cleanup Timing on `JobTitlePage.visit()`:**
+   - **Observed Behavior:** During the Cypress UI run of `job-titles.cy.js`, 4 created job titles remained listed because `JobTitlePage.visit()` asserts `.oxd-table` visibility without waiting for `.oxd-table-loader` to disappear before `deleteJobTitleIfExists()` checks the DOM.
