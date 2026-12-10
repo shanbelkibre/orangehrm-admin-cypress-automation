@@ -168,3 +168,26 @@ Every derived functional requirement (`FR-01`–`FR-14`) maps directly to its te
 | `FR-13` | Work Shifts | `TC-ADM-049` | 1 Automated | `job-management/work-shifts.cy.js` |
 | `FR-14` | Access Control | `TC-ADM-051`–`055` | 4 Automated, 1 Manual | `access-control/access-control.cy.js` |
 | **Total** | **14 Requirements** | **55 Test Cases** | **47 Automated, 8 Manual** | **12 Spec Files (incl. auth & pipeline)** |
+
+---
+
+## Chapter 5: Framework Implementation
+
+### 5.1 Layered Architecture
+The automation framework separates **test data**, **Node-side Excel parsing**, **Page Object Model (POM) UI wrappers**, and **test assertions** across four layers:
+
+1. **External Excel Data (`test-data/*.xlsx`):** Six workbooks store test inputs, boundary rows, expected results, and `<timestamp>` / `{{ENV_VAR}}` tokens.
+2. **Node Task & SheetJS Layer (`cypress/support/excel-reader.js` + `cypress.config.js`):** Because Cypress specs execute inside the browser and cannot read local files directly, `cypress.config.js` registers two Node tasks (`readExcel` and `listExcelSheets`) powered by `xlsx@0.18.5`. `readSheet()` resolves placeholders, validates required columns, and returns row objects with `_row` and `_sheet` metadata.
+3. **Custom Commands & Hooks (`cypress/support/commands.js`, `data-driven.js`, `e2e.js`):**
+   - `cy.loginAsAdmin()` caches authenticated Admin sessions via `cy.session()` and validates session health against `/web/index.php/api/v2/admin/users?limit=1`.
+   - `cy.loadExcel(file, sheet, options)` and `cy.eachExcelRow(file, sheet, callback, { filter })` invoke `cy.task('readExcel', ...)` with `{ log: false }` so resolved passwords never leak into Cypress command logs.
+   - `before`, `beforeEach`, and `after` hooks manage login/logout isolation (`access-control.cy.js` uses `before`/`after` to provision and clean up the dedicated `ESS` test user only if it created it).
+4. **Page Object Model (`cypress/pages/*.js`) & Specs (`cypress/e2e/**/*.cy.js`):**
+   - All selectors and UI interactions live inside eight Page Objects: `LoginPage`, `AdminPage`, `UserPage`, `JobTitlePage`, `PayGradePage`, `EmploymentStatusPage`, `JobCategoryPage`, and `WorkShiftPage`.
+   - Twelve spec files under `cypress/e2e/` (`auth/`, `user-management/`, `job-management/`, `access-control/`, `data-driven/`) call page-object methods and assert saved table rows, toast notifications, field validation messages, and HTTP redirects/restrictions.
+
+### 5.2 Key Configuration (`cypress.config.js` & Security)
+- **Cypress Cloud & Video Recording:** `projectId: "kb1aa3"` and `video: true` capture run evidence and allow centralized recording via `npx cypress run --record`.
+- **Environment Target Switching:** `baseUrl` defaults to `https://opensource-demo.orangehrmlive.com` and can be overridden per run via `CYPRESS_BASE_URL` (e.g., `http://localhost:8081` for the local Docker container) without modifying tracked configuration files.
+- **Synchronization Strategy:** Fixed `cy.wait(ms)` sleeps are avoided in favor of Cypress retry-ability and network `cy.intercept()` aliases (`@createUser`, `@updateUser`, `@deleteUser`, `@searchUsers`, `@empSearch`).
+- **Credential & Data Isolation:** Sensitive logins (`ADMIN_USERNAME`, `ADMIN_PASSWORD`, `ESS_USERNAME`, `ESS_PASSWORD`, `VALID_TEST_PASSWORD`, `EXISTING_EMPLOYEE`) are stored exclusively in git-ignored `cypress.env.json` (templated by `cypress.env.example.json`). Tests generate unique `<timestamp>` records and clean up only records they created.
