@@ -233,3 +233,83 @@ During live boundary testing on `OrangeHRM OS 5.9.1` (`2026-12-10`), the followi
    - **Mitigation in Automation:** Scoped `cy.on('uncaught:exception', ...)` inside `TC-ADM-009` (`targetLength > 40`) while keeping strict error detection enabled for all other tests.
 3. **Framework Cleanup Timing on `JobTitlePage.visit()`:**
    - **Observed Behavior:** During the Cypress UI run of `job-titles.cy.js`, 4 created job titles remained listed because `JobTitlePage.visit()` asserts `.oxd-table` visibility without waiting for `.oxd-table-loader` to disappear before `deleteJobTitleIfExists()` checks the DOM.
+
+---
+
+## Chapter 7: Quality Evaluation — Limitations and Recommendations
+
+### 7.1 Identified Limitations
+1. **Shared Public Demo Instability:** The public OrangeHRM demo (`opensource-demo.orangehrmlive.com`) is shared globally and periodically resets, making destructive CRUD tests and persistent multi-role (`ESS`) account tests sensitive to external interference.
+2. **Remaining Unexecuted Manual Cases & Pending Sync Tasks:**
+   - The `8` `Planned – Manual` cases (`TC-ADM-006`, `015`, `023`, `032`, `037`, `042`, `050`, `054`) remain `Not Run` in `documentation/Test-Cases.xlsx`.
+   - `documentation/Defect-Report.xlsx` is not yet populated with the observed findings from Section 6.4.
+   - Cypress Cloud Run `#1` (`kb1aa3`) reflects the earlier `65` passed / `3` pending run prior to the `TC-ADM-008`, `009`, and `022` implementations on `feature/Belet-Dereje`, and `evidence/cypress-cloud/README.md` still awaits the instructor-invite confirmation screenshot.
+3. **Local Environment & Windows Tooling Caveats:**
+   - On `Node.js v26.10.0`, `yauzl@2.10.0` (used by Cypress `13.17.0` binary unzip on Windows) silently exits mid-extraction, requiring manual extraction of the downloaded binary archive before `npx cypress verify`.
+   - Launching Cypress from Electron-based IDE terminals inherits `ELECTRON_RUN_AS_NODE=1` (`bad option: --smoke-test`), requiring the variable to be cleared before running Cypress.
+   - Root `docker-compose.yml` currently specifies fixed port `8080`, which conflicts if another local web service (such as PostgreSQL `PEMHTTPD-x64`) already listens on `8080`.
+   - Six `.mp4` files inside `cypress/videos/` remain tracked in Git despite `cypress/videos/` being listed in `.gitignore`, causing default `cypress run` pre-run cleanup to mark them deleted unless `--config trashAssetsBeforeRuns=false` is passed.
+4. **Cleanup Synchronization in `JobTitlePage`:** `JobTitlePage.visit()` checks `.oxd-table` visibility without waiting for `.oxd-table-loader` to disappear, allowing `deleteJobTitleIfExists()` to inspect the DOM before rows finish loading.
+
+### 7.2 Quality Improvement Recommendations
+
+#### Recommendations for OrangeHRM (`OS 5.9.1`)
+1. **Guard `SaveSystemUser.vue` Unique-Username Validation:** Skip the `/api/v2/admin/validation/user-name` request when client-side length validation (`< 5` or `> 40`) fails, and attach a `.catch()` handler to avoid unhandled promise rejections on `HTTP 422`.
+2. **Align Password Length & Strength Policy:** Review the combination of `min_password_length = 8` and `default_required_password_strength = strong` (Zxcvbn `score >= 3`), as 8-character passwords cannot satisfy Zxcvbn's `1e8 + 5` threshold and are rejected regardless of character complexity.
+
+#### Recommendations for the Automation Framework & Project Submission
+1. **Wait for `.oxd-table-loader` in `JobTitlePage.visit()`:** Add `cy.get('.oxd-table-loader', { timeout: 20000 }).should('not.exist')` (matching `WorkShiftPage.visit()`) so test cleanup reliably deletes created job titles.
+2. **Re-Record Full Suite to Cypress Cloud:** After merging `feature/Belet-Dereje` into `Development`, trigger a fresh `npx cypress run --record` run so Cypress Cloud records all `47` automated cases (`0` pending), and attach the instructor invitation screenshot in `evidence/cypress-cloud/`.
+3. **Complete Manual Cases & Defect Log:** Execute the `8` manual cases (`TC-ADM-006`, `015`, `023`, `032`, `037`, `042`, `050`, `054`), record real results in `Test-Cases.xlsx`, and log confirmed application defects in `Defect-Report.xlsx` (consider automating `TC-ADM-015` and `TC-ADM-054`).
+4. **Harden Docker & Git Hygiene:** Adopt configurable ports/env vars in `docker-compose.yml` (per `documentation/SetupDocker.md`) and remove tracked `.mp4` binaries from `cypress/videos/` so `.gitignore` prevents accidental video deletions.
+
+---
+
+## Chapter 8: Conclusion
+
+### 8.1 Summary of Achievements
+This project delivered a structured, maintainable regression automation framework for the OrangeHRM Administrative Module aligned with the Software Testing Life Cycle (STLC):
+- **Planning & Traceability:** Authored `Test-Plan.docx`, `55` formal test cases (`TC-ADM-001`–`055`), and `100%` requirement traceability (`FR-01`–`FR-14` in `RTM.xlsx`).
+- **Data-Driven Cypress + POM Framework:** Implemented `8` Page Objects, reusable session/Excel commands, Node-side SheetJS (`xlsx@0.18.5`) tasks, and `6` external Excel datasets (`54` verified data rows across `13` worksheets), covering all `47` planned automated cases (`TC-ADM-008`, `009`, and `022` completed via live boundary verification).
+- **Cloud Reporting & Reproducible Local Execution:** Integrated Cypress Cloud (`kb1aa3`) with video evidence and established an isolated local Docker (`OrangeHRM OS 5.9.1` + `MySQL 8.0`) test environment.
+
+### 8.2 Lessons Learned
+- **Verify Live Behavior Before Automating:** Observing real OrangeHRM forms and API responses uncovered subtle behaviors (such as Zxcvbn rejecting 8-character complex passwords and the 41-character username `422` rejection) that static assumptions would have missed.
+- **Test Data Isolation Prevents Flakiness:** Combining `<timestamp>`-unique records, targeted record cleanup, and an isolated Docker container eliminates cross-test and multi-user interference.
+- **Strict Separation of Concerns Improves Maintainability:** Keeping selectors in `cypress/pages/`, data in `test-data/*.xlsx`, and credentials in git-ignored `cypress.env.json` keeps tests readable, secure, and easy to update.
+
+---
+
+## Appendices
+
+### Appendix A: Verification and Execution Commands
+
+```powershell
+# 1. Verify all Excel workbooks against Test-Cases.xlsx
+npm run data:verify:cases
+
+# 2. Verify Excel -> SheetJS -> cy.task() pipeline (no OrangeHRM required)
+npm run cy:run:pipeline
+
+# 3. Run Cypress against local Docker OrangeHRM (clearing IDE Electron flag if set)
+Remove-Item Env:ELECTRON_RUN_AS_NODE -ErrorAction SilentlyContinue
+$env:CYPRESS_BASE_URL = "http://localhost:8081"
+npx cypress run --config trashAssetsBeforeRuns=false
+
+# 4. Run a single spec (example: Create User or Job Titles)
+npx cypress run --spec cypress/e2e/user-management/create-user.cy.js --config trashAssetsBeforeRuns=false
+npx cypress run --spec cypress/e2e/job-management/job-titles.cy.js --config trashAssetsBeforeRuns=false
+```
+
+### Appendix B: Project Artifacts Reference
+
+| Artifact | Location | Purpose |
+| --- | --- | --- |
+| Software Test Plan | `documentation/Test-Plan.docx` | Scope, strategy, requirements (`FR-01`–`14`, `NFR-01`–`06`), risks, acceptance criteria |
+| Test Case Suite | `documentation/Test-Cases.xlsx` | 55 designed positive, negative, boundary, and access-control cases |
+| Requirement Traceability Matrix | `documentation/RTM.xlsx` | Maps `FR-01`–`FR-14` to `TC-ADM-001`–`055` and execution status |
+| Defect Log | `documentation/Defect-Report.xlsx` | Template for logging confirmed defects |
+| Phase 5 Data-Driven Guide | `Phase5-README.md` | Excel workbook layout, placeholders, and Node task reference |
+| Docker Setup Guide | `documentation/SetupDocker.md` | Local containerized OrangeHRM + MySQL guide |
+| Cypress Cloud Guide & Evidence | `documentation/Cypress-Cloud-Execution.md`, `evidence/cypress-cloud/README.md` | Run `#1` (`kb1aa3`) configuration, metrics, and screenshots |
+| Final Project Report | `documentation/Final-Report.md` | Consolidated 8-chapter technical & quality evaluation report |
