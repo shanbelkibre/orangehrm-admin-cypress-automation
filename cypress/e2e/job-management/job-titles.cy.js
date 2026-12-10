@@ -1,5 +1,9 @@
 const JobTitlePage = require('../../pages/JobTitlePage');
 
+function buildBoundaryTitle(baseTitle, targetLength) {
+  return baseTitle.padEnd(targetLength, 'x').slice(0, targetLength);
+}
+
 describe('Job Management - Job Titles', () => {
   const jobTitlePage = new JobTitlePage();
 
@@ -80,8 +84,40 @@ describe('Job Management - Job Titles', () => {
   });
 
   // REQ-ADM-007
-  // TODO: Job Title maximum length limit (MAX) is To be verified on the demo; no Excel rows in job-titles.xlsx yet.
-  it.skip('TC-ADM-022: validates job title maximum length boundary', () => {});
+  it('TC-ADM-022: validates job title maximum length boundary', () => {
+    // verified on 2026-12-10 on OrangeHRM OS 5.9.1:
+    // Job Title enforces MAX=100 ("Should not exceed 100 characters" at 101 chars; 100 chars is saved).
+    cy.eachExcelRow(
+      'job-titles.xlsx',
+      'ValidTitles',
+      (row) => {
+        const targetLength = Number(row.Notes.split(':').pop());
+        const boundaryTitle = buildBoundaryTitle(row.JobTitle, targetLength);
+        jobTitlePage.visit();
+        jobTitlePage.createJobTitle(boundaryTitle, row.Description);
+        jobTitlePage.assertListed(boundaryTitle);
+        jobTitlePage.deleteJobTitleIfExists(boundaryTitle);
+      },
+      { filter: (r) => r.TestCaseID === 'TC-ADM-022' }
+    );
+
+    cy.eachExcelRow(
+      'job-titles.xlsx',
+      'InvalidTitles',
+      (row) => {
+        const targetLength = Number(row.Notes.split(':').pop());
+        const boundaryTitle = buildBoundaryTitle(row.JobTitle, targetLength);
+        jobTitlePage.visit();
+        jobTitlePage.clickAdd();
+        jobTitlePage.fillForm(boundaryTitle, row.Description);
+        jobTitlePage.clickSave();
+        jobTitlePage.assertFieldError('Job Title', 'Should not exceed 100 characters');
+        jobTitlePage.clickCancel();
+        jobTitlePage.assertNotListed(boundaryTitle);
+      },
+      { filter: (r) => r.TestCaseID === 'TC-ADM-022' && r.Scenario === 'MaxPlusOne' }
+    );
+  });
 
   // TC-ADM-023 (REQ-ADM-007): Planned – Manual (near-duplicate spaces/case; not automated).
 });
