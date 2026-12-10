@@ -54,5 +54,30 @@ describe('User Management - Edit User', () => {
     );
   });
 
-  // TC-ADM-015 (REQ-ADM-005): Planned – Manual (re-enable disabled user and log in; do not automate).
+  // REQ-ADM-005
+  it('TC-ADM-015: re-enables a disabled user and verifies login succeeds', () => {
+    cy.eachExcelRow(
+      'users.xlsx',
+      'ValidUsers',
+      (row) => {
+        userPage.visit();
+        userPage.createUser(row);
+        userPage.editUserStatus(row.Username, 'Disabled');
+        userPage.editUserStatus(row.Username, 'Enabled');
+        userPage.searchByUsername(row.Username);
+        userPage.assertUserInResults(row.Username, { status: 'Enabled' });
+
+        adminPage.logout();
+        loginPage.login(row.Username, row.Password);
+        loginPage.assertLoggedIn();
+        adminPage.assertAdminMenuVisible(false);
+
+        adminPage.logout();
+        loginPage.login(Cypress.env('ADMIN_USERNAME'), Cypress.env('ADMIN_PASSWORD'));
+        loginPage.assertLoggedIn();
+        userPage.deleteUserIfExists(row.Username);
+      },
+      { filter: (r) => r.TestCaseID === 'TC-ADM-001' }
+    );
+  });
 });

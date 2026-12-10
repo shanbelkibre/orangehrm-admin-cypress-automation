@@ -1,11 +1,23 @@
 const LoginPage = require('../../pages/LoginPage');
 const AdminPage = require('../../pages/AdminPage');
 const UserPage = require('../../pages/UserPage');
+const JobTitlePage = require('../../pages/JobTitlePage');
+const PayGradePage = require('../../pages/PayGradePage');
+const EmploymentStatusPage = require('../../pages/EmploymentStatusPage');
+const JobCategoryPage = require('../../pages/JobCategoryPage');
+const WorkShiftPage = require('../../pages/WorkShiftPage');
 
 describe('Access Control - Admin vs ESS', () => {
   const loginPage = new LoginPage();
   const adminPage = new AdminPage();
   const userPage = new UserPage();
+  const jobPages = [
+    new JobTitlePage(),
+    new PayGradePage(),
+    new EmploymentStatusPage(),
+    new JobCategoryPage(),
+    new WorkShiftPage(),
+  ];
   let createdEssUser = false;
 
   before(() => {
@@ -92,7 +104,17 @@ describe('Access Control - Admin vs ESS', () => {
     adminPage.assertDirectUrlForbidden(userPage.listUrl);
   });
 
-  // TC-ADM-054 (REQ-ADM-014): Planned – Manual (ESS direct URL access across five Job pages; do not automate).
+  // REQ-ADM-014
+  it('TC-ADM-054: restricts direct URL access to Job pages for an ESS user', () => {
+    cy.clearAllCookies();
+    loginPage.login(Cypress.env('ESS_USERNAME'), Cypress.env('ESS_PASSWORD'));
+    loginPage.assertLoggedIn();
+
+    // verified on 2026-12-10 on OrangeHRM OS 5.9.1: all 5 Job pages return HTTP 403 for ESS with no table or Add button
+    jobPages.forEach((page) => {
+      adminPage.assertDirectUrlForbidden(page.listUrl);
+    });
+  });
 
   // REQ-ADM-014
   it('TC-ADM-055: redirects unauthenticated user attempting to open Users page to login', () => {
