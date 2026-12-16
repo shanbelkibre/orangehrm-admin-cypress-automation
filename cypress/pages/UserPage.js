@@ -44,6 +44,7 @@ class UserPage {
   visit() {
     cy.visit(this.listUrl);
     cy.get('.oxd-table', { timeout: 20000 }).should('be.visible');
+    cy.get('.oxd-table-loader', { timeout: 20000 }).should('not.exist');
   }
 
   clickAdd() {
@@ -94,12 +95,10 @@ class UserPage {
       if (count > 0) {
         pickFirstOption();
       } else {
-        cy.get('.oxd-userdropdown-name').invoke('text').then((adminEmp) => {
-          const fallbackQuery = adminEmp.trim().split(' ')[0];
-          this.fieldGroup('Employee Name').find('input').clear().type(fallbackQuery);
-          cy.wait('@empSearch');
-          pickFirstOption();
-        });
+        throw new Error(
+          `selectEmployee: no autocomplete results for "${employeeName}" (searched "${query}"). ` +
+          'Verify that EXISTING_EMPLOYEE in cypress.env.json matches an employee in this environment.'
+        );
       }
     });
   }
