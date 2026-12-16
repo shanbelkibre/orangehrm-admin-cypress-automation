@@ -1,8 +1,10 @@
 const AdminPage = require('./AdminPage');
+const TablePageHelper = require('./TablePageHelper');
 
 class JobCategoryPage {
   constructor() {
     this.admin = new AdminPage();
+    this._table = new TablePageHelper();
   }
 
   get listUrl() {
@@ -66,38 +68,19 @@ class JobCategoryPage {
   deleteCategoryIfExists(name) {
     if (!name) return;
     this.visit();
-    cy.get('body').then(($body) => {
-      if ($body.find(`.oxd-table-card:contains("${name}")`).length > 0) {
-        cy.contains('.oxd-table-card', name)
-          .find('button .bi-trash')
-          .closest('button')
-          .click();
-        this.admin.confirmDelete();
-        this.admin.assertSuccessToast('Successfully Deleted');
-      }
-    });
+    this._table.deleteRowIfExists(name, this.admin);
   }
 
   assertListed(name) {
-    cy.get('.oxd-table-card', { timeout: 15000 }).should(($cards) => {
-      const names = [...$cards].map((c) => c.querySelectorAll('.oxd-table-cell')[1]?.innerText.trim());
-      expect(names).to.include(name);
-    });
+    this._table.assertListed(name);
   }
 
   assertNotListed(name) {
-    cy.get('.oxd-table', { timeout: 15000 }).should('be.visible');
-    cy.get('.oxd-table-card', { timeout: 15000 }).should(($cards) => {
-      const names = [...$cards].map((c) => c.querySelectorAll('.oxd-table-cell')[1]?.innerText.trim());
-      expect(names).not.to.include(name);
-    });
+    this._table.assertNotListed(name, 15000, 15000);
   }
 
   assertSingleOccurrence(name) {
-    cy.get('.oxd-table-card', { timeout: 15000 }).should(($cards) => {
-      const matches = [...$cards].filter((c) => c.querySelectorAll('.oxd-table-cell')[1]?.innerText.trim() === name);
-      expect(matches).to.have.length(1);
-    });
+    this._table.assertSingleOccurrence(name);
   }
 
   assertFieldError(expectedMessage) {
