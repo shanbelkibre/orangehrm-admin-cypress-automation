@@ -3,8 +3,17 @@ const JobCategoryPage = require('../../pages/JobCategoryPage');
 describe('Job Management - Job Categories', () => {
   const jobCategoryPage = new JobCategoryPage();
 
+  let createdCategories = [];
+
   beforeEach(() => {
+    createdCategories = [];
     cy.loginAsAdmin();
+  });
+
+  afterEach(() => {
+    createdCategories.forEach((name) => {
+      jobCategoryPage.deleteCategoryIfExists(name);
+    });
   });
 
   // REQ-ADM-011
@@ -13,10 +22,10 @@ describe('Job Management - Job Categories', () => {
       'job-categories.xlsx',
       'Categories',
       (row) => {
+        createdCategories.push(row.CategoryName);
         jobCategoryPage.visit();
         jobCategoryPage.createCategory(row.CategoryName);
         jobCategoryPage.assertListed(row.CategoryName);
-        jobCategoryPage.deleteCategoryIfExists(row.CategoryName);
       },
       { filter: (r) => r.TestCaseID === 'TC-ADM-038' && r.Scenario === 'Valid' }
     );
@@ -45,6 +54,7 @@ describe('Job Management - Job Categories', () => {
       'job-categories.xlsx',
       'Categories',
       (row) => {
+        createdCategories.push(row.CategoryName);
         jobCategoryPage.visit();
         jobCategoryPage.createCategory(row.CategoryName);
         jobCategoryPage.clickAdd();
@@ -54,7 +64,6 @@ describe('Job Management - Job Categories', () => {
         jobCategoryPage.assertFieldError('Already exists');
         jobCategoryPage.clickCancel();
         jobCategoryPage.assertSingleOccurrence(row.CategoryName);
-        jobCategoryPage.deleteCategoryIfExists(row.CategoryName);
       },
       { filter: (r) => r.TestCaseID === 'TC-ADM-040' && r.Scenario === 'DuplicateExact' }
     );
@@ -66,6 +75,8 @@ describe('Job Management - Job Categories', () => {
       'job-categories.xlsx',
       'Categories',
       (row) => {
+        // After editing, the original name is gone and the edited name exists.
+        createdCategories.push(row.EditedName);
         jobCategoryPage.visit();
         jobCategoryPage.createCategory(row.CategoryName);
         jobCategoryPage.editCategory(row.CategoryName, row.EditedName);
@@ -73,7 +84,6 @@ describe('Job Management - Job Categories', () => {
         jobCategoryPage.visit();
         jobCategoryPage.assertListed(row.EditedName);
         jobCategoryPage.assertNotListed(row.CategoryName);
-        jobCategoryPage.deleteCategoryIfExists(row.EditedName);
       },
       { filter: (r) => r.TestCaseID === 'TC-ADM-041' && r.Scenario === 'Edit' }
     );

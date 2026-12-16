@@ -3,8 +3,17 @@ const EmploymentStatusPage = require('../../pages/EmploymentStatusPage');
 describe('Job Management - Employment Status', () => {
   const empStatusPage = new EmploymentStatusPage();
 
+  let createdStatuses = [];
+
   beforeEach(() => {
+    createdStatuses = [];
     cy.loginAsAdmin();
+  });
+
+  afterEach(() => {
+    createdStatuses.forEach((name) => {
+      empStatusPage.deleteStatusIfExists(name);
+    });
   });
 
   // REQ-ADM-010
@@ -13,10 +22,10 @@ describe('Job Management - Employment Status', () => {
       'employment-status.xlsx',
       'Statuses',
       (row) => {
+        createdStatuses.push(row.StatusName);
         empStatusPage.visit();
         empStatusPage.createStatus(row.StatusName);
         empStatusPage.assertListed(row.StatusName);
-        empStatusPage.deleteStatusIfExists(row.StatusName);
       },
       { filter: (r) => r.TestCaseID === 'TC-ADM-033' && r.Scenario === 'Valid' }
     );
@@ -45,6 +54,7 @@ describe('Job Management - Employment Status', () => {
       'employment-status.xlsx',
       'Statuses',
       (row) => {
+        createdStatuses.push(row.StatusName);
         empStatusPage.visit();
         empStatusPage.createStatus(row.StatusName);
         empStatusPage.clickAdd();
@@ -54,7 +64,6 @@ describe('Job Management - Employment Status', () => {
         empStatusPage.assertFieldError('Already exists');
         empStatusPage.clickCancel();
         empStatusPage.assertSingleOccurrence(row.StatusName);
-        empStatusPage.deleteStatusIfExists(row.StatusName);
       },
       { filter: (r) => r.TestCaseID === 'TC-ADM-035' && r.Scenario === 'DuplicateExact' }
     );
@@ -66,6 +75,8 @@ describe('Job Management - Employment Status', () => {
       'employment-status.xlsx',
       'Statuses',
       (row) => {
+        // After editing, the original name is gone and the edited name exists.
+        createdStatuses.push(row.EditedName);
         empStatusPage.visit();
         empStatusPage.createStatus(row.StatusName);
         empStatusPage.editStatus(row.StatusName, row.EditedName);
@@ -73,7 +84,6 @@ describe('Job Management - Employment Status', () => {
         empStatusPage.visit();
         empStatusPage.assertListed(row.EditedName);
         empStatusPage.assertNotListed(row.StatusName);
-        empStatusPage.deleteStatusIfExists(row.EditedName);
       },
       { filter: (r) => r.TestCaseID === 'TC-ADM-036' && r.Scenario === 'Edit' }
     );
