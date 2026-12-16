@@ -140,10 +140,9 @@ describe('User Management - Create User', () => {
 
   // REQ-ADM-002
   it('TC-ADM-008: validates password minimum-length boundary', () => {
-    // verified on 2026-12-10 on OrangeHRM OS 5.9.1:
-    // min_password_length=8 shows "Should have at least 8 characters" at 7 chars;
-    // at 8 chars, default strong policy (Zxcvbn score >= 3) still rejects as "could be guessable";
-    // 9+ chars with upper, lower, digit, and symbol is accepted.
+    // Verified on live demo (https://opensource-demo.orangehrmlive.com):
+    // min_password_length=7 shows "Should have at least 7 characters" at 6 chars;
+    // 7+ chars with upper, lower, digit, and symbol is accepted.
     cy.eachExcelRow(
       'users.xlsx',
       'InvalidUsers',
@@ -156,7 +155,7 @@ describe('User Management - Create User', () => {
         userPage.clickAdd();
         userPage.fillUserForm(testUser);
         userPage.clickSave();
-        userPage.assertFieldError('Password', 'Should have at least 8 characters');
+        userPage.assertFieldError('Password', 'Should have at least 7 characters');
         userPage.visit();
         userPage.searchByUsername(row.Username);
         userPage.assertNoRecordsFound();
@@ -173,23 +172,13 @@ describe('User Management - Create User', () => {
         const testUser = { ...row, Password: boundaryPassword, ConfirmPassword: boundaryPassword };
 
         userPage.visit();
-        if (targetLength === 8) {
-          userPage.clickAdd();
-          userPage.fillUserForm(testUser);
-          userPage.clickSave();
-          userPage.assertFieldError('Password', 'could be guessable');
-          userPage.visit();
-          userPage.searchByUsername(row.Username);
-          userPage.assertNoRecordsFound();
-        } else {
-          userPage.createUser(testUser);
-          userPage.searchByUsername(row.Username);
-          userPage.assertUserInResults(row.Username, {
-            role: row.Role,
-            status: row.Status,
-          });
-          userPage.deleteUserIfExists(row.Username);
-        }
+        userPage.createUser(testUser);
+        userPage.searchByUsername(row.Username);
+        userPage.assertUserInResults(row.Username, {
+          role: row.Role,
+          status: row.Status,
+        });
+        userPage.deleteUserIfExists(row.Username);
       },
       { filter: (r) => r.TestCaseID === 'TC-ADM-008' }
     );
