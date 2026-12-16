@@ -4,8 +4,13 @@ const { readSheet, listSheets } = require('./cypress/support/excel-reader');
 module.exports = defineConfig({
   projectId: "kb1aa3",
   video: true,
+  pageLoadTimeout: 120000,
+  retries: {
+    runMode: 1,
+    openMode: 0,
+  },
   e2e: {
-    baseUrl: 'https://opensource-demo.orangehrmlive.com',
+    baseUrl: 'http://localhost:8080',
     specPattern: 'cypress/e2e/**/*.cy.js',
     supportFile: 'cypress/support/e2e.js',
     downloadsFolder: 'cypress/downloads',

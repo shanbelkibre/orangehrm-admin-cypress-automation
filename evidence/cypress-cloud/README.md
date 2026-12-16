@@ -24,7 +24,25 @@ This folder contains execution evidence for the OrangeHRM Administrative Module 
 | **Skipped** | 0 |
 | **Cloud Duration** | 27:56 |
 
-**Pending tests in Run #1:** TC-ADM-022 (`job-titles.cy.js`), TC-ADM-008 and TC-ADM-009 (`create-user.cy.js`). These boundary tests were not yet fully implemented at the time of that recording.
+### Spec-by-Spec Breakdown (Run #1)
+
+| Spec | Total | Passed | Failed | Pending | Skipped |
+|---|---:|---:|---:|---:|---:|
+| `access-control/access-control.cy.js` | 4 | 4 | 0 | 0 | 0 |
+| `auth/login.cy.js` | 2 | 2 | 0 | 0 | 0 |
+| `data-driven/excel-pipeline.cy.js` | 19 | 19 | 0 | 0 | 0 |
+| `job-management/employment-status.cy.js` | 4 | 4 | 0 | 0 | 0 |
+| `job-management/job-categories.cy.js` | 4 | 4 | 0 | 0 | 0 |
+| `job-management/job-titles.cy.js` | 5 | 4 | 0 | 1 | 0 |
+| `job-management/pay-grades.cy.js` | 8 | 8 | 0 | 0 | 0 |
+| `job-management/work-shifts.cy.js` | 7 | 7 | 0 | 0 | 0 |
+| `user-management/create-user.cy.js` | 8 | 6 | 0 | 2 | 0 |
+| `user-management/delete-user.cy.js` | 2 | 2 | 0 | 0 | 0 |
+| `user-management/edit-user.cy.js` | 2 | 2 | 0 | 0 | 0 |
+| `user-management/search-user.cy.js` | 3 | 3 | 0 | 0 | 0 |
+| **Total** | **68** | **65** | **0** | **3** | **0** |
+
+**Pending tests in Run #1:** `TC-ADM-022` (`job-titles.cy.js`), `TC-ADM-008` and `TC-ADM-009` (`create-user.cy.js`). These boundary tests were completed after Run #1 (`49 / 55` automated, `0` pending in code).
 
 ---
 
@@ -89,6 +107,10 @@ This folder contains execution evidence for the OrangeHRM Administrative Module 
 
 **Root cause of initial login failure during setup (resolved):** OrangeHRM 5.9.1 enforces a forced-password-change on first login when the admin password does not meet the strong-password policy. This produced a redirect to `/auth/changeWeakPassword` before the test suite could proceed. Resolution: the admin password was updated to a strong value directly in the database (`UPDATE ohrm_user … WHERE user_name='admin'`) and the `ohrm_enforce_password` rows were deleted. This is a one-time setup step, not an application defect.
 
+**Genuine Defects Logged in [`documentation/Defect-Report.xlsx`](../../documentation/Defect-Report.xlsx):**
+- **`DEF-001` (Medium — User Management / `TC-ADM-008`):** `OrangeHRM OS 5.9.1` sets `min_password_length = 8` with `strong` policy (Zxcvbn `score >= 3`, `guesses >= 100,000,005`), causing valid 8-character complex passwords to be rejected (`score = 2`); effective minimum length is `9`.
+- **`DEF-002` (Low — User Management / `TC-ADM-009`):** Entering `> 40` characters in Add User displays `"Should not exceed 40 characters"`, but `SaveSystemUser.vue` still sends `GET /api/v2/admin/validation/user-name` without catching the `HTTP 422` response.
+
 ---
 
 ## 3. Screenshots
@@ -110,19 +132,20 @@ This folder contains execution evidence for the OrangeHRM Administrative Module 
 
 ---
 
-## 4. Instructor Access
+## 4. Team & Instructor Access
 
 | Item | Value |
 |------|-------|
 | **Cypress Cloud Project** | `kb1aa3` |
 | **Settings URL** | `https://cloud.cypress.io/projects/kb1aa3/settings/members` |
+| **Instructor** | `Erku K.` |
 | **Role to assign** | Viewer or Member |
-| **Status** | ⬜ Pending — instructor email required |
+| **Status** | ⬜ Pending — confirmation screenshot required |
 
 **Steps to complete:**
 1. Log into Cypress Cloud as the project owner (`shanbelkibre` account).
 2. Go to **Project Settings → Members → Invite**.
-3. Enter the instructor's email address.
+3. Enter the instructor's email address (`Erku K.`).
 4. Assign **Viewer** role (or **Member** if the instructor needs to run tests).
 5. Click **Send Invite**.
 6. Capture a screenshot of the resulting Members page and save it as `evidence/cypress-cloud/screenshots/10-instructor-access-invite.png`.

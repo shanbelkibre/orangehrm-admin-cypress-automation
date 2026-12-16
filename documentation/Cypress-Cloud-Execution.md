@@ -5,17 +5,17 @@
 This document describes how the **OrangeHRM Admin Cypress Automation** suite is connected to **Cypress Cloud** and summarises the recorded execution evidence.
 
 - **Project ID:** `kb1aa3` (configured in [`cypress.config.js`](../cypress.config.js))
-- **Video Recording:** Enabled (`video: true` in `cypress.config.js`)
+- **Video Recording:** Enabled (`video: true` in [`cypress.config.js`](../cypress.config.js))
 - **Evidence & Summary:** [`evidence/cypress-cloud/README.md`](../evidence/cypress-cloud/README.md)
 
 ---
 
-## 2. How to Record a Run to Cypress Cloud
+## 2. How to Record a Run
 
 ### Prerequisites
 
-1. The local Docker OrangeHRM environment must be running (see [SetupDocker.md](SetupDocker.md)).
-2. `cypress.env.json` must be populated (copied from `cypress.env.example.json`; never commit it).
+1. The local Docker/Podman OrangeHRM environment must be running (see §3 below).
+2. `cypress.env.json` must be populated (copied from [`cypress.env.example.json`](../cypress.env.example.json); never commit it).
 3. The Cypress Cloud **Record Key** for project `kb1aa3` must be obtained from:
    `https://cloud.cypress.io/projects/kb1aa3/settings`
 
@@ -25,13 +25,13 @@ This document describes how the **OrangeHRM Admin Cypress Automation** suite is 
 ```bash
 CYPRESS_BASE_URL=http://localhost:8080 \
 CYPRESS_RECORD_KEY=<your-record-key> \
-npx cypress run --record --branch feat/cypress-cloud-development-2
+npx cypress run --record --branch feat/cypress-cloud-development-2 --config trashAssetsBeforeRuns=false
 ```
 
 **Or set the key once in your shell session (never commit it):**
 ```bash
 export CYPRESS_RECORD_KEY=<your-record-key>
-CYPRESS_BASE_URL=http://localhost:8080 npx cypress run --record --branch feat/cypress-cloud-development-2
+CYPRESS_BASE_URL=http://localhost:8080 npx cypress run --record --branch feat/cypress-cloud-development-2 --config trashAssetsBeforeRuns=false
 ```
 
 > The `--branch` flag labels the run correctly in Cypress Cloud. Omit it to let Cypress detect the branch automatically from Git.
@@ -111,7 +111,7 @@ Expected output: **54 data rows, 45 distinct test cases referenced. All workbook
 | **Pending** | 3 (`TC-ADM-008`, `TC-ADM-009`, `TC-ADM-022`) |
 | **Duration** | 27:56 |
 
-**Note:** Run #1 reflects an earlier implementation. TC-ADM-015 and TC-ADM-054 were added after Run #1. Boundary tests (TC-ADM-008, TC-ADM-009, TC-ADM-022) were pending in that run; they are now fully automated and pass.
+**Note:** Run #1 reflects an earlier implementation. `TC-ADM-015` and `TC-ADM-054` were added after Run #1, boundary tests (`TC-ADM-008`, `TC-ADM-009`, `TC-ADM-022`) are now automated (`49 / 55` automated, `0` pending in code), and genuine defects `DEF-001` & `DEF-002` were logged in [`Defect-Report.xlsx`](Defect-Report.xlsx). *(Note: `data-driven/excel-pipeline.cy.js` runs Node-side SheetJS tasks via `cy.task()` without `cy.visit()`, so its video shows `about:blank` while all 19 assertions pass.)*
 
 ---
 
@@ -173,12 +173,10 @@ Branch: `feat/cypress-cloud-development-2`
 To grant instructor access to Cypress Cloud project `kb1aa3`:
 
 1. Open `https://cloud.cypress.io/projects/kb1aa3/settings/members` while logged in as the project owner.
-2. Click **Invite** and enter the instructor's email address.
+2. Click **Invite** and enter the instructor's email address (`Erku K.`).
 3. Assign the **Viewer** or **Member** role.
-4. Save the invitation and capture a screenshot of the Users page as `evidence/cypress-cloud/screenshots/09-instructor-access-invite.png`.
+4. Save the invitation and capture a screenshot of the Users page in [`evidence/cypress-cloud/screenshots/`](../evidence/cypress-cloud/screenshots/).
 5. Update `evidence/cypress-cloud/README.md` §4 with the status once confirmed.
-
-**Required instructor email:** Obtain from the instructor or the assignment sheet and enter it at the invitation step above. This cannot be done without that email address.
 
 ---
 

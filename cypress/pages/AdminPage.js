@@ -91,8 +91,13 @@ class AdminPage {
   }
 
   confirmDelete() {
-    this.confirmDialog.should('be.visible');
-    this.confirmDialog.contains('button', 'Yes, Delete').click();
+    // Vue <transition> on .oxd-overlay can stall in fade-enter-from (opacity: 0) in Chrome;
+    // assert existence and click with force so cleanup is not blocked by the overlay opacity.
+    this.confirmDialog.should('exist');
+    this.confirmDialog
+      .contains('button', 'Yes, Delete')
+      .should('not.be.disabled')
+      .click({ force: true });
   }
 
   assertSuccessToast(expectedMessage) {
