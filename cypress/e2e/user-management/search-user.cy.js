@@ -3,8 +3,17 @@ const UserPage = require('../../pages/UserPage');
 describe('User Management - Search User', () => {
   const userPage = new UserPage();
 
+  let createdUsername = null;
+
   beforeEach(() => {
+    createdUsername = null;
     cy.loginAsAdmin();
+  });
+
+  afterEach(() => {
+    if (!createdUsername) return;
+    userPage.deleteUserIfExists(createdUsername);
+    createdUsername = null;
   });
 
   // REQ-ADM-004
@@ -17,6 +26,7 @@ describe('User Management - Search User', () => {
         (row) => {
           userPage.visit();
           if (row.CreateSetupUser === 'Yes') {
+            createdUsername = row.SearchUsername;
             userPage.createUser({
               ...baseUser,
               Username: row.SearchUsername,
@@ -26,9 +36,6 @@ describe('User Management - Search User', () => {
           // verified on 2026-12-09: OrangeHRM displays "(1) Record Found"
           userPage.assertRecordCountText('(1) Record Found');
           userPage.assertUserInResults(row.SearchUsername);
-          if (row.CreateSetupUser === 'Yes') {
-            userPage.deleteUserIfExists(row.SearchUsername);
-          }
         },
         { filter: (r) => r.TestCaseID === 'TC-ADM-010' }
       );
@@ -60,6 +67,7 @@ describe('User Management - Search User', () => {
         (row) => {
           userPage.visit();
           if (row.CreateSetupUser === 'Yes') {
+            createdUsername = row.SearchUsername;
             userPage.createUser({
               ...baseUser,
               Role: row.FilterRole || baseUser.Role,
@@ -79,9 +87,6 @@ describe('User Management - Search User', () => {
           });
           userPage.clickReset();
           userPage.assertFilterFieldsCleared();
-          if (row.CreateSetupUser === 'Yes') {
-            userPage.deleteUserIfExists(row.SearchUsername);
-          }
         },
         { filter: (r) => r.TestCaseID === 'TC-ADM-012' }
       );
