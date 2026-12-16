@@ -7,6 +7,19 @@ const EmploymentStatusPage = require('../../pages/EmploymentStatusPage');
 const JobCategoryPage = require('../../pages/JobCategoryPage');
 const WorkShiftPage = require('../../pages/WorkShiftPage');
 
+/**
+ * Helper: wipe all browser storage then log in with the given credentials.
+ * Calling this at the top of every test guarantees that no session from a
+ * prior test (regardless of which role it used) can bleed through.
+ */
+function loginFresh(loginPage, username, password) {
+  cy.clearAllCookies();
+  cy.clearAllLocalStorage();
+  cy.clearAllSessionStorage();
+  loginPage.login(username, password);
+  loginPage.assertLoggedIn();
+}
+
 describe('Access Control - Admin vs ESS', () => {
   const loginPage = new LoginPage();
   const adminPage = new AdminPage();
@@ -24,6 +37,11 @@ describe('Access Control - Admin vs ESS', () => {
     const essUsername = Cypress.env('ESS_USERNAME');
     const essPassword = Cypress.env('ESS_PASSWORD');
     const existingEmployee = Cypress.env('EXISTING_EMPLOYEE');
+
+    // Start from a clean slate before the suite-level setup.
+    cy.clearAllCookies();
+    cy.clearAllLocalStorage();
+    cy.clearAllSessionStorage();
 
     loginPage.login(Cypress.env('ADMIN_USERNAME'), Cypress.env('ADMIN_PASSWORD'));
     loginPage.assertLoggedIn();
@@ -46,24 +64,30 @@ describe('Access Control - Admin vs ESS', () => {
       }
     });
 
-    adminPage.logout();
+    // Clear storage after setup so the first test starts unauthenticated.
+    cy.clearAllCookies();
+    cy.clearAllLocalStorage();
+    cy.clearAllSessionStorage();
   });
 
   after(() => {
     if (!createdEssUser) return;
+    // Start clean so the teardown login is not confused by any leftover session.
     cy.clearAllCookies();
     cy.clearAllLocalStorage();
     cy.clearAllSessionStorage();
     loginPage.login(Cypress.env('ADMIN_USERNAME'), Cypress.env('ADMIN_PASSWORD'));
     loginPage.assertLoggedIn();
     userPage.deleteUserIfExists(Cypress.env('ESS_USERNAME'));
+    // Leave storage cleared after teardown.
+    cy.clearAllCookies();
+    cy.clearAllLocalStorage();
+    cy.clearAllSessionStorage();
   });
 
   // REQ-ADM-014
   it('TC-ADM-051: allows Admin role to open all six in-scope administrative pages', () => {
-    cy.clearAllCookies();
-    loginPage.login(Cypress.env('ADMIN_USERNAME'), Cypress.env('ADMIN_PASSWORD'));
-    loginPage.assertLoggedIn();
+    loginFresh(loginPage, Cypress.env('ADMIN_USERNAME'), Cypress.env('ADMIN_PASSWORD'));
 
     adminPage.assertAdminMenuVisible(true);
     adminPage.navigateToUsers();
@@ -87,18 +111,14 @@ describe('Access Control - Admin vs ESS', () => {
 
   // REQ-ADM-014
   it('TC-ADM-052: hides the Admin menu from an ESS user', () => {
-    cy.clearAllCookies();
-    loginPage.login(Cypress.env('ESS_USERNAME'), Cypress.env('ESS_PASSWORD'));
-    loginPage.assertLoggedIn();
+    loginFresh(loginPage, Cypress.env('ESS_USERNAME'), Cypress.env('ESS_PASSWORD'));
 
     adminPage.assertAdminMenuVisible(false);
   });
 
   // REQ-ADM-014
   it('TC-ADM-053: restricts direct URL access to Users page for an ESS user', () => {
-    cy.clearAllCookies();
-    loginPage.login(Cypress.env('ESS_USERNAME'), Cypress.env('ESS_PASSWORD'));
-    loginPage.assertLoggedIn();
+    loginFresh(loginPage, Cypress.env('ESS_USERNAME'), Cypress.env('ESS_PASSWORD'));
 
     // verified on 2026-12-09: OrangeHRM returns HTTP 403 and displays no Users table or Add button
     adminPage.assertDirectUrlForbidden(userPage.listUrl);
@@ -106,9 +126,7 @@ describe('Access Control - Admin vs ESS', () => {
 
   // REQ-ADM-014
   it('TC-ADM-054: restricts direct URL access to Job pages for an ESS user', () => {
-    cy.clearAllCookies();
-    loginPage.login(Cypress.env('ESS_USERNAME'), Cypress.env('ESS_PASSWORD'));
-    loginPage.assertLoggedIn();
+    loginFresh(loginPage, Cypress.env('ESS_USERNAME'), Cypress.env('ESS_PASSWORD'));
 
     // verified on 2026-12-10 on OrangeHRM OS 5.9.1: all 5 Job pages return HTTP 403 for ESS with no table or Add button
     jobPages.forEach((page) => {
@@ -118,6 +136,7 @@ describe('Access Control - Admin vs ESS', () => {
 
   // REQ-ADM-014
   it('TC-ADM-055: redirects unauthenticated user attempting to open Users page to login', () => {
+    // Fully unauthenticated: wipe everything before attempting the direct URL.
     cy.clearAllCookies();
     cy.clearAllLocalStorage();
     cy.clearAllSessionStorage();
