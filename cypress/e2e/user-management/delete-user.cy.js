@@ -3,8 +3,19 @@ const UserPage = require('../../pages/UserPage');
 describe('User Management - Delete User', () => {
   const userPage = new UserPage();
 
+  let createdUsername = null;
+
   beforeEach(() => {
+    createdUsername = null;
     cy.loginAsAdmin();
+  });
+
+  afterEach(() => {
+    // TC-ADM-016 and TC-ADM-017 delete the user during the test; this is a safety
+    // net in case the deletion assertion failed or the test was cut short.
+    if (!createdUsername) return;
+    userPage.deleteUserIfExists(createdUsername);
+    createdUsername = null;
   });
 
   // REQ-ADM-006
@@ -13,11 +24,13 @@ describe('User Management - Delete User', () => {
       'users.xlsx',
       'ValidUsers',
       (row) => {
+        createdUsername = row.Username;
         userPage.visit();
         userPage.createUser(row);
         userPage.deleteUser(row.Username);
         userPage.searchByUsername(row.Username);
         userPage.assertNoRecordsFound();
+        createdUsername = null; // successfully deleted; afterEach has nothing to do
       },
       { filter: (r) => r.TestCaseID === 'TC-ADM-001' }
     );
@@ -29,6 +42,7 @@ describe('User Management - Delete User', () => {
       'users.xlsx',
       'ValidUsers',
       (row) => {
+        createdUsername = row.Username;
         userPage.visit();
         userPage.createUser(row);
 
@@ -45,6 +59,7 @@ describe('User Management - Delete User', () => {
         userPage.deleteUser(row.Username);
         userPage.searchByUsername(row.Username);
         userPage.assertNoRecordsFound();
+        createdUsername = null; // successfully deleted; afterEach has nothing to do
       },
       { filter: (r) => r.TestCaseID === 'TC-ADM-001' }
     );
