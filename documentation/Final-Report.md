@@ -18,7 +18,7 @@
 
 Human Resource Management (HRM) systems rely on accurate administrative configuration (users, roles, job titles, pay grades, employment statuses, job categories, and work shifts). Manual regression testing of these forms is repetitive and error-prone, while testing only on a shared public demo risks external resets. This project delivers an Excel-driven Cypress regression framework following the Page Object Model (POM), backed by Cypress Cloud reporting and an isolated Docker option.
 
-**In Scope:** Login/Logout, User Management, Job Titles, Pay Grades, Employment Status, Job Categories, Work Shifts, and Admin vs. ESS Access Control.  
+**In Scope:** Login/Logout, User Management, Job Titles, Pay Grades, Employment Status, Job Categories, Work Shifts, and Admin vs. ESS Access Control.
 **Out of Scope:** Non-Admin modules (`PIM` beyond prerequisite employee selection, `Leave`, `Time`, `Recruitment`, `Performance`), load/performance testing, and OrangeHRM source modification.
 
 ---
@@ -58,6 +58,7 @@ Fourteen functional requirements (`FR-01`–`FR-14`) and six non-functional requ
 ## Chapter 5: Framework Implementation
 
 The framework separates data, browser actions, and assertions across four layers:
+
 1. **External Excel Data (`test-data/*.xlsx`):** Uses `<timestamp>` for unique records and `{{ENV_VAR}}` for secrets.
 2. **Node-Side Excel Reader (`cypress/support/excel-reader.js` + `cypress.config.js`):** Registers `readExcel` and `listExcelSheets` Cypress tasks using SheetJS (`xlsx@0.18.5`).
 3. **Custom Commands & Hooks (`cypress/support/`):** `cy.loginAsAdmin()` (with `cy.session()`), `cy.eachExcelRow()` (`{ log: false }` so passwords stay hidden), and `before`/`after` isolation.
@@ -68,21 +69,23 @@ The framework separates data, browser actions, and assertions across four layers
 ## Chapter 6: Execution Results, Metrics, and Defect Analysis
 
 ### 6.1 Execution Summary
+
 - **Cypress Cloud Run #1 (`kb1aa3`, `2026-12-09`):** `12` specs, `68` `it` blocks (`65` passed, `0` failed, `3` pending, `27:56` duration) against `https://opensource-demo.orangehrmlive.com` (`evidence/cypress-cloud/README.md`).
 - **Local Verification (`2026-12-10`):** Completed the remaining boundary & access tests (`TC-ADM-008`, `009`, `015`, `022`, `054`), bringing automated coverage to `49 / 55` (`0` pending in code).
 - **Workbook Validation (`npm run data:verify:cases`):** `55` test cases, `54` data rows across `6` workbooks — `All workbooks passed`.
 
 ### 6.2 Testing Metrics
 
-| Metric | Value | Target |
-|---|---:|---|
-| Designed Test Cases | `55` | `>= 45` |
-| Automated Test Cases | `49 / 55` (`89.09%`) | `>= 35` |
-| Manual Test Cases (Not Run) | `6 / 55` (`10.91%`) | `TC-ADM-006, 023, 032, 037, 042, 050` |
-| Requirement Coverage | `14 / 14` (`100%`) | `FR-01`–`FR-14` |
-| Executed Automated Pass Rate | `49 / 49` (`100%`) | `0` failing |
+| Metric                       |                    Value | Target                                  |
+| ---------------------------- | -----------------------: | --------------------------------------- |
+| Designed Test Cases          |                   `55` | `>= 45`                               |
+| Automated Test Cases         | `49 / 55` (`89.09%`) | `>= 35`                               |
+| Manual Test Cases (Not Run)  |  `6 / 55` (`10.91%`) | `TC-ADM-006, 023, 032, 037, 042, 050` |
+| Requirement Coverage         |   `14 / 14` (`100%`) | `FR-01`–`FR-14`                    |
+| Executed Automated Pass Rate |   `49 / 49` (`100%`) | `0` failing                           |
 
 ### 6.3 Genuine Defects Logged (`documentation/Defect-Report.xlsx`)
+
 1. **`DEF-001` (Medium) — Password Min-Length vs. Strength Policy Contradiction (`TC-ADM-008`):** `OrangeHRM OS 5.9.1` configures `min_password_length = 8` with `strong` policy (Zxcvbn `score >= 3`), which requires `guesses >= 100,000,005`. Eight-character passwords cap below this threshold (`score = 2`), making the effective minimum `9` characters.
 2. **`DEF-002` (Low) — Unhandled HTTP 422 Promise Rejection on Oversized Username (`TC-ADM-009`):** Entering `41` characters in Add User displays `"Should not exceed 40 characters"`, but `SaveSystemUser.vue` still sends `GET /api/v2/admin/validation/user-name` without catching the `HTTP 422` response.
 
@@ -91,11 +94,13 @@ The framework separates data, browser actions, and assertions across four layers
 ## Chapter 7: Quality Evaluation — Limitations and Recommendations
 
 ### 7.1 Limitations
+
 - **Shared Public Demo:** Periodic resets and external user edits make local Docker (`documentation/SetupDocker.md`) more reliable for destructive/multi-role tests.
 - **Manual Cases:** The `6` manual edge cases (`TC-ADM-006`, `023`, `032`, `037`, `042`, `050`) remain `Not Run`.
 - **Cypress Cloud Sync:** Run `#1` (`kb1aa3`) was recorded prior to the `5` boundary/access additions; a fresh Cloud run updates Cloud to `0` pending.
 
 ### 7.2 Recommendations
+
 - **OrangeHRM (`OS 5.9.1`):** Skip the `/api/v2/admin/validation/user-name` call when client-side length validation fails (`DEF-002`) and align `min_password_length` with the Zxcvbn strength threshold (`DEF-001`).
 - **Automation Suite:** Keep `trashAssetsBeforeRuns=false` when running locally with tracked videos, or move final videos into `evidence/cypress-cloud/`.
 
@@ -110,6 +115,7 @@ This project delivered a complete, data-driven Cypress regression framework for 
 ## Appendices
 
 ### Appendix A: Quick Run Commands
+
 ```powershell
 npm run data:verify:cases
 npm run cy:run:pipeline
@@ -117,6 +123,7 @@ npx cypress run --config trashAssetsBeforeRuns=false
 ```
 
 ### Appendix B: Repository Artifacts
+
 - [Test-Plan.docx](Test-Plan.docx) — Software Test Plan
 - [Test-Cases.xlsx](Test-Cases.xlsx) — `55` test cases & summary
 - [RTM.xlsx](RTM.xlsx) — Requirement Traceability Matrix (`FR-01`–`FR-14`)
