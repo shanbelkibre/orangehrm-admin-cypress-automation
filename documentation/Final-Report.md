@@ -122,4 +122,3 @@ npx cypress run --config trashAssetsBeforeRuns=false
 - [RTM.xlsx](RTM.xlsx) — Requirement Traceability Matrix (`FR-01`–`FR-14`)
 - [Defect-Report.xlsx](Defect-Report.xlsx) — Genuine defects (`DEF-001`, `DEF-002`)
 - [Cypress-Cloud-Execution.md](Cypress-Cloud-Execution.md) & [evidence/cypress-cloud/README.md](../evidence/cypress-cloud/README.md) — Cloud setup & evidence
-- [SetupDocker.md](SetupDocker.md) — Local Docker setup guide
