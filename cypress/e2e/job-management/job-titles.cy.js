@@ -1,14 +1,19 @@
 const JobTitlePage = require('../../pages/JobTitlePage');
 
-function buildBoundaryTitle(baseTitle, targetLength) {
-  return baseTitle.padEnd(targetLength, 'x').slice(0, targetLength);
-}
-
 describe('Job Management - Job Titles', () => {
   const jobTitlePage = new JobTitlePage();
 
+  let createdTitles = [];
+
   beforeEach(() => {
+    createdTitles = [];
     cy.loginAsAdmin();
+  });
+
+  afterEach(() => {
+    createdTitles.forEach((title) => {
+      jobTitlePage.deleteJobTitleIfExists(title);
+    });
   });
 
   // REQ-ADM-007
@@ -17,10 +22,10 @@ describe('Job Management - Job Titles', () => {
       'job-titles.xlsx',
       'ValidTitles',
       (row) => {
+        createdTitles.push(row.JobTitle);
         jobTitlePage.visit();
         jobTitlePage.createJobTitle(row.JobTitle, row.Description);
         jobTitlePage.assertListed(row.JobTitle);
-        jobTitlePage.deleteJobTitleIfExists(row.JobTitle);
       },
       { filter: (r) => r.TestCaseID === 'TC-ADM-018' }
     );
@@ -49,6 +54,7 @@ describe('Job Management - Job Titles', () => {
       'job-titles.xlsx',
       'InvalidTitles',
       (row) => {
+        createdTitles.push(row.JobTitle);
         jobTitlePage.visit();
         jobTitlePage.createJobTitle(row.JobTitle, row.Description);
         jobTitlePage.clickAdd();
@@ -58,7 +64,6 @@ describe('Job Management - Job Titles', () => {
         jobTitlePage.assertFieldError('Job Title', 'Already exists');
         jobTitlePage.clickCancel();
         jobTitlePage.assertSingleOccurrence(row.JobTitle);
-        jobTitlePage.deleteJobTitleIfExists(row.JobTitle);
       },
       { filter: (r) => r.TestCaseID === 'TC-ADM-020' && r.Scenario === 'DuplicateExact' }
     );
@@ -70,6 +75,9 @@ describe('Job Management - Job Titles', () => {
       'job-titles.xlsx',
       'ValidTitles',
       (row) => {
+        // After editing, the original title is gone and the edited title exists.
+        // Register the edited title for cleanup; the original is no longer in the DB.
+        createdTitles.push(row.EditedTitle);
         jobTitlePage.visit();
         jobTitlePage.createJobTitle(row.JobTitle, row.Description);
         jobTitlePage.editJobTitle(row.JobTitle, row.EditedTitle);
@@ -77,7 +85,6 @@ describe('Job Management - Job Titles', () => {
         jobTitlePage.visit();
         jobTitlePage.assertListed(row.EditedTitle);
         jobTitlePage.assertNotListed(row.JobTitle);
-        jobTitlePage.deleteJobTitleIfExists(row.EditedTitle);
       },
       { filter: (r) => r.TestCaseID === 'TC-ADM-021' }
     );
@@ -87,16 +94,17 @@ describe('Job Management - Job Titles', () => {
   it('TC-ADM-022: validates job title maximum length boundary', () => {
     // verified on 2026-12-10 on OrangeHRM OS 5.9.1:
     // Job Title enforces MAX=100 ("Should not exceed 100 characters" at 101 chars; 100 chars is saved).
+    // The exact boundary values are stored in the BoundaryTitle column of the Excel workbook.
     cy.eachExcelRow(
       'job-titles.xlsx',
       'ValidTitles',
       (row) => {
-        const targetLength = Number(row.Notes.split(':').pop());
-        const boundaryTitle = buildBoundaryTitle(row.JobTitle, targetLength);
+        // BoundaryTitle column holds the exactly-100-char title (uses <timestamp> for uniqueness).
+        const boundaryTitle = row.BoundaryTitle;
+        createdTitles.push(boundaryTitle);
         jobTitlePage.visit();
         jobTitlePage.createJobTitle(boundaryTitle, row.Description);
         jobTitlePage.assertListed(boundaryTitle);
-        jobTitlePage.deleteJobTitleIfExists(boundaryTitle);
       },
       { filter: (r) => r.TestCaseID === 'TC-ADM-022' }
     );
@@ -105,8 +113,9 @@ describe('Job Management - Job Titles', () => {
       'job-titles.xlsx',
       'InvalidTitles',
       (row) => {
-        const targetLength = Number(row.Notes.split(':').pop());
-        const boundaryTitle = buildBoundaryTitle(row.JobTitle, targetLength);
+        // BoundaryTitle column holds the exactly-101-char title (uses <timestamp> for uniqueness).
+        const boundaryTitle = row.BoundaryTitle;
+        // Not added to createdTitles: validation failure means no record was created.
         jobTitlePage.visit();
         jobTitlePage.clickAdd();
         jobTitlePage.fillForm(boundaryTitle, row.Description);

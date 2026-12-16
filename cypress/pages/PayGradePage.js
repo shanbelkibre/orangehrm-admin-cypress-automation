@@ -133,9 +133,14 @@ class PayGradePage {
   assertNotListed(name) {
     cy.get('.oxd-table', { timeout: 25000 }).should('be.visible');
     cy.get('.oxd-table-loader', { timeout: 25000 }).should('not.exist');
-    cy.get('.oxd-table-card', { timeout: 25000 }).should(($cards) => {
-      const names = [...$cards].map((c) => c.querySelectorAll('.oxd-table-cell')[1]?.innerText.trim());
-      expect(names).not.to.include(name);
+    cy.get('body').then(($body) => {
+      if ($body.find('.oxd-table-card').length > 0) {
+        cy.get('.oxd-table-card', { timeout: 25000 }).should(($cards) => {
+          const names = [...$cards].map((c) => c.querySelectorAll('.oxd-table-cell')[1]?.innerText.trim());
+          expect(names).not.to.include(name);
+        });
+      }
+      // If no rows exist the record is definitively not listed; no further assertion needed.
     });
   }
 

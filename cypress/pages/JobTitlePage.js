@@ -1,8 +1,10 @@
 const AdminPage = require('./AdminPage');
+const TablePageHelper = require('./TablePageHelper');
 
 class JobTitlePage {
   constructor() {
     this.admin = new AdminPage();
+    this._table = new TablePageHelper();
   }
 
   get listUrl() {
@@ -16,6 +18,7 @@ class JobTitlePage {
   visit() {
     cy.visit(this.listUrl);
     cy.get('.oxd-table', { timeout: 20000 }).should('be.visible');
+    cy.get('.oxd-table-loader', { timeout: 20000 }).should('not.exist');
   }
 
   clickAdd() {
@@ -68,44 +71,19 @@ class JobTitlePage {
   deleteJobTitleIfExists(title) {
     if (!title) return;
     this.visit();
-    cy.get('body').then(($body) => {
-      if ($body.find(`.oxd-table-card:contains("${title}")`).length > 0) {
-        cy.contains('.oxd-table-card', title)
-          .find('button .bi-trash')
-          .closest('button')
-          .click();
-        this.admin.confirmDelete();
-        this.admin.assertSuccessToast('Successfully Deleted');
-      }
-    });
+    this._table.deleteRowIfExists(title, this.admin);
   }
 
   assertListed(title) {
-    cy.get('.oxd-table-card', { timeout: 15000 }).should(($cards) => {
-      const titles = [...$cards].map((c) => c.querySelectorAll('.oxd-table-cell')[1]?.innerText.trim());
-      expect(titles).to.include(title);
-    });
+    this._table.assertListed(title);
   }
 
   assertNotListed(title) {
-    cy.get('.oxd-table', { timeout: 15000 }).should('be.visible');
-    cy.get('body').then(($body) => {
-      if ($body.find('.oxd-table-card').length > 0) {
-        cy.get('.oxd-table-card', { timeout: 15000 }).should(($cards) => {
-          const titles = [...$cards].map((c) => c.querySelectorAll('.oxd-table-cell')[1]?.innerText.trim());
-          expect(titles).not.to.include(title);
-        });
-      } else {
-        cy.get('.oxd-table').should('not.contain.text', title);
-      }
-    });
+    this._table.assertNotListed(title, 15000, 20000);
   }
 
   assertSingleOccurrence(title) {
-    cy.get('.oxd-table-card', { timeout: 15000 }).should(($cards) => {
-      const matches = [...$cards].filter((c) => c.querySelectorAll('.oxd-table-cell')[1]?.innerText.trim() === title);
-      expect(matches).to.have.length(1);
-    });
+    this._table.assertSingleOccurrence(title);
   }
 
   assertFieldError(label, expectedMessage) {
