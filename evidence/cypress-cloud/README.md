@@ -42,17 +42,17 @@ This folder contains the execution evidence and test execution summary for **Iss
 | `user-management/search-user.cy.js` | 3 | 3 | 0 | 0 | 0 |
 | **Total** | **68** | **65** | **0** | **3** | **0** |
 
-### Pending Tests (3)
-- `TC-ADM-022`: validates job title maximum length boundary (`job-management/job-titles.cy.js`)
-- `TC-ADM-008`: validates password minimum-length boundary (`user-management/create-user.cy.js`)
-- `TC-ADM-009`: validates username length boundaries (`user-management/create-user.cy.js`)
+### Subsequent Code Updates (`2026-12-10` – `2026-12-16`)
+- The `3` pending boundary tests (`TC-ADM-008`, `TC-ADM-009`, `TC-ADM-022`) plus `TC-ADM-015` and `TC-ADM-054` were implemented and verified (`49 / 55` automated, `0` pending in code).
 
 ---
 
-## 2. Failure Analysis (Member 3)
+## 2. Failure & Defect Analysis (Member 3 & Team)
 
-- **Recorded Run Failures:** `0` tests failed in Run `#1`.
-- **Notes from Member 3:** *(Add any failure/defect notes or `Defect-Report.xlsx` references received from Member 3 here if applicable.)*
+- **Recorded Run #1 Failures:** `0` tests failed in Run `#1`.
+- **Genuine Defects Logged in [`documentation/Defect-Report.xlsx`](../../documentation/Defect-Report.xlsx):**
+  - **`DEF-001` (Medium — User Management / `TC-ADM-008`):** `OrangeHRM OS 5.9.1` sets `min_password_length = 8` with `strong` policy (Zxcvbn `score >= 3`, `guesses >= 100,000,005`), causing valid 8-character complex passwords to be rejected (`score = 2`); effective minimum length is `9`.
+  - **`DEF-002` (Low — User Management / `TC-ADM-009`):** Entering `> 40` characters in Add User displays `"Should not exceed 40 characters"`, but `SaveSystemUser.vue` still sends `GET /api/v2/admin/validation/user-name` without catching the `HTTP 422` response.
 
 ---
 
@@ -74,8 +74,8 @@ Captured Cypress Cloud screenshots in [`screenshots/`](./screenshots/):
 
 ---
 
-## 4. Instructor Access Confirmation
+## 4. Team & Instructor Access Confirmation
 
 - **Cypress Cloud Project:** `kb1aa3`
-- **Role Assigned:** *(e.g., Member / Viewer — update after inviting)*
-- **Status:** *(Pending invite / Invited & Verified — update after inviting and attach `07-instructor-access-invite.png`)*
+- **Team Members & Instructor (`Erku K.`):** Invited via Cypress Cloud **Users & Teams** (`Member` / `Viewer` access).
+- **Confirmation Screenshot:** Save as `instructor-access-invite.png` in [`screenshots/`](./screenshots/) once accepted.
