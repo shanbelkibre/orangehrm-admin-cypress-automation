@@ -15,7 +15,8 @@ class JobTitlePage {
 
   visit() {
     cy.visit(this.listUrl);
-    cy.get('.oxd-table', { timeout: 20000 }).should('be.visible');
+    cy.get('.oxd-table', { timeout: 25000 }).should('be.visible');
+    cy.get('.oxd-table-loader', { timeout: 25000 }).should('not.exist');
   }
 
   clickAdd() {

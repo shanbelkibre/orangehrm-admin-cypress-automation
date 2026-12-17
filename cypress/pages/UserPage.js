@@ -43,7 +43,8 @@ class UserPage {
 
   visit() {
     cy.visit(this.listUrl);
-    cy.get('.oxd-table', { timeout: 20000 }).should('be.visible');
+    cy.get('.oxd-table', { timeout: 25000 }).should('be.visible');
+    cy.get('.oxd-table-loader', { timeout: 25000 }).should('not.exist');
   }
 
   clickAdd() {
@@ -84,22 +85,34 @@ class UserPage {
         .first()
         .click();
     };
+    const fallbackToAdminEmployee = () => {
+      cy.get('.oxd-userdropdown-name').invoke('text').then((adminEmp) => {
+        const fallbackQuery = adminEmp.trim().split(' ')[0];
+        this.fieldGroup('Employee Name').find('input').clear().type(fallbackQuery, { delay: 0 });
+        cy.wait('@empSearch');
+        pickFirstOption();
+      });
+    };
+
     const query = employeeName.trim().split(' ')[0];
     cy.intercept('GET', '**/api/v2/pim/employees*').as('empSearch');
-    this.fieldGroup('Employee Name').find('input').clear().type(query);
+    this.fieldGroup('Employee Name').find('input').clear().type(query, { delay: 0 });
     cy.wait('@empSearch').then((inter) => {
       const count = inter.response && inter.response.body && Array.isArray(inter.response.body.data)
         ? inter.response.body.data.length
         : 0;
       if (count > 0) {
-        pickFirstOption();
+        cy.get('.oxd-autocomplete-dropdown', { timeout: 15000 })
+          .should('not.contain.text', 'Searching')
+          .then(($dd) => {
+            if ($dd.text().includes('No Records Found')) {
+              fallbackToAdminEmployee();
+            } else {
+              pickFirstOption();
+            }
+          });
       } else {
-        cy.get('.oxd-userdropdown-name').invoke('text').then((adminEmp) => {
-          const fallbackQuery = adminEmp.trim().split(' ')[0];
-          this.fieldGroup('Employee Name').find('input').clear().type(fallbackQuery);
-          cy.wait('@empSearch');
-          pickFirstOption();
-        });
+        fallbackToAdminEmployee();
       }
     });
   }
@@ -143,7 +156,7 @@ class UserPage {
   }
 
   searchByUsername(username) {
-    this.fieldGroup('Username').find('input').clear().type(username);
+    this.fieldGroup('Username').find('input').clear().type(username, { delay: 0 });
     this.clickSearch();
   }
 

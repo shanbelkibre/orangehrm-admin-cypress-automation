@@ -59,22 +59,34 @@ class WorkShiftPage {
           cy.wrap($opt).click();
         });
     };
+    const fallbackToAdminEmployee = () => {
+      cy.get('.oxd-userdropdown-name').invoke('text').then((adminEmp) => {
+        const fallbackQuery = adminEmp.trim().split(' ')[0];
+        this.fieldGroup('Assigned Employees').find('input').clear().type(fallbackQuery, { delay: 0 });
+        cy.wait('@empSearch');
+        pickFirstOption();
+      });
+    };
+
     const query = employeeName.trim().split(' ')[0];
     cy.intercept('GET', '**/api/v2/admin/work-shifts/employees*').as('empSearch');
-    this.fieldGroup('Assigned Employees').find('input').clear().type(query);
+    this.fieldGroup('Assigned Employees').find('input').clear().type(query, { delay: 0 });
     cy.wait('@empSearch').then((inter) => {
       const count = inter.response && inter.response.body && Array.isArray(inter.response.body.data)
         ? inter.response.body.data.length
         : 0;
       if (count > 0) {
-        pickFirstOption();
+        cy.get('.oxd-autocomplete-dropdown', { timeout: 15000 })
+          .should('not.contain.text', 'Searching')
+          .then(($dd) => {
+            if ($dd.text().includes('No Records Found')) {
+              fallbackToAdminEmployee();
+            } else {
+              pickFirstOption();
+            }
+          });
       } else {
-        cy.get('.oxd-userdropdown-name').invoke('text').then((adminEmp) => {
-          const fallbackQuery = adminEmp.trim().split(' ')[0];
-          this.fieldGroup('Assigned Employees').find('input').clear().type(fallbackQuery);
-          cy.wait('@empSearch');
-          pickFirstOption();
-        });
+        fallbackToAdminEmployee();
       }
     });
   }
