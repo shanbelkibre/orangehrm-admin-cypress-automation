@@ -1,0 +1,26 @@
+# Dependencies
+**/node_modules/
+
+# Secrets & local environment overrides (keep cypress.env.example.json tracked)
+**/cypress.env.json
+**/.env.json
+*.env.json
+!*.env.example.json
+.env
+.env.local
+.env.*.local
+
+# Cypress generated run artifacts (keep evidence/cypress-cloud/screenshots/ tracked)
+**/cypress/videos/
+**/cypress/screenshots/
+**/cypress/downloads/
+**/reports/
+
+# Logs
+*.log
+npm-debug.log*
+
+# OS & Office temp/lock files
+.DS_Store
+Thumbs.db
+~$*
